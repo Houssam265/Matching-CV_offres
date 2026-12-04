@@ -87,7 +87,7 @@ public class CompetenceController {
         } catch (CompetenceDejaExistanteException e) {
             return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("message", e.getMessage()));
         } catch (Exception e) {
-            return ResponseEntity.badRequest().body(Map.of("message", "Erreur lors de la création : " + e.getMessage()));
+            return ErreursApi.reponse(e, "La création a échoué.");
         }
     }
 
@@ -107,7 +107,7 @@ public class CompetenceController {
         } catch (CompetenceUtiliseeException e) {
             return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("message", e.getMessage()));
         } catch (Exception e) {
-            return ResponseEntity.badRequest().body(Map.of("message", "Erreur lors de la suppression : " + e.getMessage()));
+            return ErreursApi.reponse(e, "La suppression a échoué.");
         }
     }
 
@@ -131,7 +131,7 @@ public class CompetenceController {
         } catch (CompetenceDejaExistanteException e) {
             return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("message", e.getMessage()));
         } catch (Exception e) {
-            return ResponseEntity.badRequest().body(Map.of("message", "Erreur lors de la proposition : " + e.getMessage()));
+            return ErreursApi.reponse(e, "La proposition n'a pas pu être enregistrée.");
         }
     }
 
@@ -146,7 +146,7 @@ public class CompetenceController {
         } catch (EntityNotFoundException e) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("message", e.getMessage()));
         } catch (Exception e) {
-            return ResponseEntity.badRequest().body(Map.of("message", "Erreur lors de la validation : " + e.getMessage()));
+            return ErreursApi.reponse(e, "La validation a échoué.");
         }
     }
 
@@ -161,7 +161,7 @@ public class CompetenceController {
         } catch (EntityNotFoundException e) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("message", e.getMessage()));
         } catch (Exception e) {
-            return ResponseEntity.badRequest().body(Map.of("message", "Erreur lors du rejet : " + e.getMessage()));
+            return ErreursApi.reponse(e, "Le rejet a échoué.");
         }
     }
 }

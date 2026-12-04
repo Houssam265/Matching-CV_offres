@@ -38,8 +38,22 @@ public record CandidatDetailDto(
         Boolean favori,
         String noteInterne,
         @JsonInclude(JsonInclude.Include.NON_NULL)
-        String message
+        String message,
+        @JsonInclude(JsonInclude.Include.NON_NULL)
+        String messageRecruteur,
+        @JsonInclude(JsonInclude.Include.NON_NULL)
+        String cvEnvoye
 ) {
+    public CandidatDetailDto(Long candidatureId, Long etudiantId, Long offreId, String offreTitre, String nom, String prenom,
+                             String filiere, String etablissement, StatutCandidature statut, LocalDateTime dateCandidature,
+                             Double scoreCandidature, Double scoreActuel, boolean scoreModifie, MatchingDetailDto matchingDetail,
+                             List<CompetenceProfilDto> competences, List<ProjetCandidatDto> projets,
+                             List<ExperienceCandidatDto> experiences, Boolean favori, String noteInterne, String message) {
+        this(candidatureId, etudiantId, offreId, offreTitre, nom, prenom, filiere, etablissement, statut, dateCandidature,
+                scoreCandidature, scoreActuel, scoreModifie, matchingDetail, competences, projets, experiences, favori,
+                noteInterne, message, null, null);
+    }
+
     public CandidatDetailDto(
             Long candidatureId, Long etudiantId, Long offreId, String offreTitre,
             String nom, String prenom, String filiere, String etablissement,

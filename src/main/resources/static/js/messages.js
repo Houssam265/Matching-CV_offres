@@ -20,6 +20,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const STATUTS = { ENVOYEE: 'Candidature envoyée', VUE: 'Candidature consultée', ENTRETIEN: 'Entretien prévu', ACCEPTEE: 'Candidature acceptée', REFUSEE: 'Candidature non retenue', RETIREE: 'Candidature retirée' };
     let conversations = [];
+    let vue = 'inbox'; // inbox | archives
     let currentId = null;
     let currentCount = -1;
     let loadingThread = false;
@@ -42,6 +43,14 @@ document.addEventListener('DOMContentLoaded', () => {
         if (sameDay(d, y)) return 'Hier';
         return d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: d.getFullYear() === now.getFullYear() ? undefined : 'numeric' });
     }
+    const ICONS = {
+        pin: '<path d="M9 4h6l-1 6 4 3v1H6v-1l4-3z"/><path d="M12 14v6"/>',
+        mute: '<path d="M11 5 6 9H3v6h3l5 4z"/><path d="m22 9-6 6M16 9l6 6"/>',
+        block: '<circle cx="12" cy="12" r="9"/><path d="m5.6 5.6 12.8 12.8"/>',
+        more: '<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>'
+    };
+    const svg = (name, cls = '') => `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name]}</svg>`;
+
     async function api(url, options) {
         const r = await fetch(url, options);
         const body = await r.json().catch(() => null);
@@ -54,9 +63,15 @@ document.addEventListener('DOMContentLoaded', () => {
         const q = search.value.trim().toLowerCase();
         listEl.replaceChildren();
         listEl.removeAttribute('aria-busy');
-        const shown = conversations.filter(c => !q || `${c.interlocuteurNom} ${c.offreTitre} ${c.entreprise}`.toLowerCase().includes(q));
+        const archived = conversations.filter(c => c.archivee).length;
+        document.getElementById('msg-archived-count').textContent = archived ? `(${archived})` : '';
+        const nonLues = conversations.filter(c => !c.archivee && c.nonLus > 0).length;
+        document.getElementById('msg-unread-count').textContent = nonLues ? `(${nonLues})` : '';
+        const dossier = conversations.filter(c => vue === 'unread' ? (!c.archivee && c.nonLus > 0) : (vue === 'archives') === !!c.archivee);
+        const shown = dossier.filter(c => !q || `${c.interlocuteurNom} ${c.offreTitre} ${c.entreprise}`.toLowerCase().includes(q));
         if (!shown.length) {
-            const li = el('li', 'msg-list-empty', conversations.length ? 'Aucune conversation ne correspond à votre recherche.' : 'Aucune conversation pour le moment.');
+            const li = el('li', 'msg-list-empty', dossier.length ? 'Aucune conversation ne correspond à votre recherche.'
+                : vue === 'archives' ? 'Aucune conversation archivée.' : vue === 'unread' ? 'Aucun message non lu.' : 'Aucune conversation pour le moment.');
             listEl.append(li);
             return;
         }
@@ -68,7 +83,12 @@ document.addEventListener('DOMContentLoaded', () => {
             if (c.candidatureId === currentId) btn.setAttribute('aria-current', 'true');
             const body = el('span', 'msg-conv-body');
             const top = el('span', 'msg-conv-top');
-            top.append(el('span', 'msg-conv-name', c.interlocuteurNom), el('span', 'msg-conv-time', shortTime(c.dateDernierMessage)));
+            const name = el('span', 'msg-conv-name', c.interlocuteurNom);
+            const flags = el('span', 'msg-conv-flags');
+            if (c.epinglee) flags.insertAdjacentHTML('beforeend', `<span title="Épinglée">${svg('pin')}</span>`);
+            if (c.sourdine) flags.insertAdjacentHTML('beforeend', `<span title="En sourdine">${svg('mute')}</span>`);
+            if (c.bloquee) flags.insertAdjacentHTML('beforeend', `<span title="Contact bloqué">${svg('block')}</span>`);
+            top.append(name, flags, el('span', 'msg-conv-time', shortTime(c.dateDernierMessage)));
             const offer = el('span', 'msg-conv-offer', c.offreTitre + (recruiter ? '' : (c.entreprise ? ` · ${c.entreprise}` : '')));
             const preview = el('span', 'msg-conv-preview', (c.dernierEnvoyeParMoi ? 'Vous : ' : '') + (c.dernierMessage || 'Nouvelle conversation'));
             body.append(top, offer, preview);
@@ -114,8 +134,117 @@ document.addEventListener('DOMContentLoaded', () => {
             cv.href = `/cv.html?candidature=${conv.candidatureId}`;
             ctx.append(cv);
         }
-        head.append(back, avatar(conv.interlocuteurId, 'msg-avatar msg-avatar-lg'), who, ctx);
+        head.append(back, avatar(conv.interlocuteurId, 'msg-avatar msg-avatar-lg'), who, ctx, menu(conv));
         return head;
+    }
+
+    // ---------------------------------------------------------------- Actions sur la conversation
+    function menu(conv) {
+        const wrap = el('div', 'msg-menu');
+        const btn = el('button', 'msg-menu-btn');
+        btn.type = 'button';
+        btn.setAttribute('aria-haspopup', 'true');
+        btn.setAttribute('aria-expanded', 'false');
+        btn.setAttribute('aria-label', 'Actions sur la conversation');
+        btn.innerHTML = svg('more');
+        const list = el('div', 'msg-menu-list');
+        list.hidden = true;
+        list.setAttribute('role', 'menu');
+        const items = [
+            [conv.epinglee ? 'Désépingler' : 'Épingler en haut de la liste', () => regler(conv, { epinglee: !conv.epinglee }, conv.epinglee ? 'Conversation désépinglée.' : 'Conversation épinglée.')],
+            [conv.sourdine ? 'Réactiver les notifications' : 'Mettre en sourdine', () => regler(conv, { sourdine: !conv.sourdine }, conv.sourdine ? 'Notifications réactivées.' : 'Conversation en sourdine : plus de notification pour ses messages.')],
+            [conv.archivee ? 'Désarchiver' : 'Archiver', () => regler(conv, { archivee: !conv.archivee }, conv.archivee ? 'Conversation remise dans la boîte de réception.' : 'Conversation archivée. Elle revient si un nouveau message arrive.')],
+            [conv.bloquee ? 'Débloquer ce contact' : 'Bloquer ce contact', () => {
+                if (!conv.bloquee && !window.confirm(`Bloquer ${conv.interlocuteurNom} ?\n\nPlus aucun message ne pourra être échangé dans cette conversation tant que vous ne le débloquez pas.`)) return;
+                regler(conv, { bloquee: !conv.bloquee }, conv.bloquee ? 'Contact débloqué.' : 'Contact bloqué.');
+            }, 'danger'],
+            ['Signaler…', () => signaler(conv), 'danger']
+        ];
+        for (const [label, action, cls] of items) {
+            const item = el('button', 'msg-menu-item' + (cls ? ' ' + cls : ''), label);
+            item.type = 'button';
+            item.setAttribute('role', 'menuitem');
+            item.addEventListener('click', () => { close(); action(); });
+            list.append(item);
+        }
+        const close = () => { list.hidden = true; btn.setAttribute('aria-expanded', 'false'); };
+        btn.addEventListener('click', e => {
+            e.stopPropagation();
+            const open = list.hidden;
+            list.hidden = !open;
+            btn.setAttribute('aria-expanded', String(open));
+            if (open) list.querySelector('button')?.focus();
+        });
+        list.addEventListener('keydown', e => { if (e.key === 'Escape') { close(); btn.focus(); } });
+        document.addEventListener('click', e => { if (!wrap.contains(e.target)) close(); });
+        wrap.append(btn, list);
+        return wrap;
+    }
+
+    function notice(text) {
+        let n = document.getElementById('msg-notice');
+        if (!n) { n = el('div', 'msg-notice'); n.id = 'msg-notice'; n.setAttribute('role', 'status'); document.body.append(n); }
+        n.textContent = text;
+        n.classList.add('show');
+        clearTimeout(n._t);
+        n._t = setTimeout(() => n.classList.remove('show'), 3500);
+    }
+
+    async function regler(conv, changes, message) {
+        try {
+            const updated = await api(`/api/messages/conversations/${conv.candidatureId}/reglages`, {
+                method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(changes)
+            });
+            const i = conversations.findIndex(c => c.candidatureId === conv.candidatureId);
+            if (i !== -1) conversations[i] = { ...conversations[i], ...updated, nonLus: conversations[i].nonLus, dernierMessage: conversations[i].dernierMessage };
+            if (changes.archivee !== undefined) { vue = updated.archivee ? 'archives' : 'inbox'; syncTabs(); }
+            renderList();
+            await openConversation(conv.candidatureId, false, true);
+            notice(message);
+        } catch (e) { notice(e.message); }
+    }
+
+    function signaler(conv) {
+        const dlg = el('dialog', 'msg-dialog');
+        dlg.setAttribute('aria-labelledby', 'msg-report-title');
+        dlg.innerHTML = `<form method="dialog" class="msg-dialog-body">
+            <h2 id="msg-report-title">Signaler cette conversation</h2>
+            <p class="msg-dialog-hint">L’équipe de modération examinera les messages échangés. ${recruiter ? 'Le candidat' : 'Le recruteur'} n’est pas informé de votre signalement.</p>
+            <fieldset><legend>Motif</legend>
+                ${[['SPAM', 'Spam ou démarchage'], ['HARCELEMENT', 'Harcèlement ou propos insultants'], ['ARNAQUE', 'Arnaque ou demande d’argent'], ['INAPPROPRIE', 'Contenu inapproprié'], ['AUTRE', 'Autre']]
+                    .map(([v, l], i) => `<label class="msg-radio"><input type="radio" name="motif" value="${v}"${i === 0 ? ' checked' : ''}> ${l}</label>`).join('')}
+            </fieldset>
+            <label for="msg-report-details">Précisions <span class="msg-optional">(facultatif)</span></label>
+            <textarea id="msg-report-details" maxlength="1000" rows="3"></textarea>
+            <label class="msg-radio"><input type="checkbox" name="block" checked> Bloquer aussi ce contact</label>
+            <p class="msg-error" role="alert"></p>
+            <div class="msg-dialog-actions">
+                <button type="submit" value="send" class="msg-send">Envoyer le signalement</button>
+                <button type="submit" value="cancel" class="msg-btn-plain">Annuler</button>
+            </div>
+        </form>`;
+        document.body.append(dlg);
+        const form = dlg.querySelector('form');
+        form.addEventListener('submit', async e => {
+            if (e.submitter?.value !== 'send') return;
+            e.preventDefault();
+            const send = form.querySelector('.msg-send');
+            send.disabled = true;
+            try {
+                const r = await api(`/api/messages/conversations/${conv.candidatureId}/signalement`, {
+                    method: 'POST', headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ motif: form.motif.value, details: form.querySelector('textarea').value.trim() || null })
+                });
+                dlg.close();
+                if (form.block.checked && !conv.bloquee) await regler(conv, { bloquee: true }, r.message + ' Contact bloqué.');
+                else notice(r.message);
+            } catch (err) {
+                form.querySelector('.msg-error').textContent = err.message;
+                send.disabled = false;
+            }
+        });
+        dlg.addEventListener('close', () => dlg.remove());
+        dlg.showModal();
     }
 
     function renderMessages(box, messages, conv) {
@@ -227,6 +356,10 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     search.addEventListener('input', renderList);
+    function syncTabs() {
+        document.querySelectorAll('.msg-tab').forEach(t => { const on = t.dataset.vue === vue; t.classList.toggle('on', on); t.setAttribute('aria-pressed', String(on)); });
+    }
+    document.querySelectorAll('.msg-tab').forEach(t => t.addEventListener('click', () => { vue = t.dataset.vue; syncTabs(); renderList(); }));
 
     (async () => {
         await loadList();
@@ -234,6 +367,12 @@ document.addEventListener('DOMContentLoaded', () => {
         if (Number.isSafeInteger(requested) && requested > 0) await openConversation(requested, false);
         else if (conversations.length && window.matchMedia('(min-width: 861px)').matches) await openConversation(conversations[0].candidatureId, false);
     })();
+
+    // Nouveau message ou blocage : actualisation immédiate par le temps réel.
+    window.MatchingCVLive?.surveiller('MESSAGE', detail => {
+        if (currentId && (!detail || detail.candidatureId === currentId)) openConversation(currentId, false, true);
+        loadList();
+    });
 
     // Rafraîchissement léger : nouveaux messages du fil ouvert et de la liste.
     setInterval(() => {

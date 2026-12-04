@@ -54,7 +54,7 @@ public class AdminController {
     // ──────────────────────────────────────────────────────────────────────────
 
     /** File EN_ATTENTE de la plus ancienne à la plus récente avec filtres rôle et recherche. */
-        @GetMapping({"/moderation", "/competences/a-moderer"})
+    @GetMapping({"/moderation", "/competences/a-moderer"})
     public ResponseEntity<List<CompetenceAModererDto>> listerModeration(
             @RequestParam(required = false) Role role,
             @RequestParam(required = false) String recherche) {
@@ -62,7 +62,7 @@ public class AdminController {
     }
 
     /** Nombre de compétences EN_ATTENTE pour le badge de menu. */
-        @GetMapping("/moderation/count")
+    @GetMapping("/moderation/count")
     public ResponseEntity<Map<String, Object>> countModeration() {
         long count = adminCompetenceService.countAModerer();
         return ResponseEntity.ok(Map.of("count", count));
@@ -72,7 +72,7 @@ public class AdminController {
      * Valide une compétence EN_ATTENTE, avec modifications optionnelles du nom,
      * catégorie et synonymes.
      */
-        @RequestMapping(value = "/competences/{id}/valider", method = {RequestMethod.POST, RequestMethod.PATCH})
+    @RequestMapping(value = "/competences/{id}/valider", method = {RequestMethod.POST, RequestMethod.PATCH})
     public ResponseEntity<?> valider(
             @PathVariable Long id,
             @RequestBody(required = false) Map<String, Object> body) {
@@ -90,14 +90,14 @@ public class AdminController {
         } catch (IllegalArgumentException e) {
             return ResponseEntity.badRequest().body(Map.of("message", e.getMessage()));
         } catch (Exception e) {
-            return ResponseEntity.badRequest().body(Map.of("message", e.getMessage()));
+            return ErreursApi.reponse(e, "L'opération n'a pas pu aboutir.");
         }
     }
 
     /**
      * Rejette une compétence EN_ATTENTE avec un motif optionnel.
      */
-        @RequestMapping(value = "/competences/{id}/rejeter", method = {RequestMethod.POST, RequestMethod.PATCH})
+    @RequestMapping(value = "/competences/{id}/rejeter", method = {RequestMethod.POST, RequestMethod.PATCH})
     public ResponseEntity<?> rejeter(
             @PathVariable Long id,
             @RequestBody(required = false) Map<String, String> body) {
@@ -112,14 +112,14 @@ public class AdminController {
         } catch (IllegalArgumentException e) {
             return ResponseEntity.badRequest().body(Map.of("message", e.getMessage()));
         } catch (Exception e) {
-            return ResponseEntity.badRequest().body(Map.of("message", e.getMessage()));
+            return ErreursApi.reponse(e, "L'opération n'a pas pu aboutir.");
         }
     }
 
     /**
      * Fusionne la compétence source {id} dans la cible (cibleId).
      */
-        @PostMapping("/competences/{id}/fusionner")
+    @PostMapping("/competences/{id}/fusionner")
     public ResponseEntity<?> fusionnerParId(
             @PathVariable Long id,
             @RequestBody Map<String, Object> body) {
@@ -138,14 +138,14 @@ public class AdminController {
         } catch (IllegalArgumentException e) {
             return ResponseEntity.badRequest().body(Map.of("message", e.getMessage()));
         } catch (Exception e) {
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(Map.of("message", e.getMessage()));
+            return ErreursApi.reponse(e, "L'opération n'a pas pu aboutir.");
         }
     }
 
     /**
      * Fusionne la compétence source dans la cible (compatibilité avec corps {sourceId, cibleId}).
      */
-        @PostMapping("/competences/fusionner")
+    @PostMapping("/competences/fusionner")
     public ResponseEntity<?> fusionner(
             @RequestBody Map<String, Object> body) {
         try {
@@ -165,12 +165,12 @@ public class AdminController {
         } catch (IllegalArgumentException e) {
             return ResponseEntity.badRequest().body(Map.of("message", e.getMessage()));
         } catch (Exception e) {
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(Map.of("message", e.getMessage()));
+            return ErreursApi.reponse(e, "L'opération n'a pas pu aboutir.");
         }
     }
 
     /** Validation groupée de plusieurs compétences EN_ATTENTE. */
-        @PostMapping({"/competences/valider-lot", "/competences/valider-groupes"})
+    @PostMapping({"/competences/valider-lot", "/competences/valider-groupes"})
     public ResponseEntity<?> validerLot(
             @RequestBody Object body) {
         List<Long> ids = extraireIds(body);
@@ -182,7 +182,7 @@ public class AdminController {
     }
 
     /** Rejet groupé avec motif commun. */
-        @PostMapping({"/competences/rejeter-lot", "/competences/rejeter-groupes"})
+    @PostMapping({"/competences/rejeter-lot", "/competences/rejeter-groupes"})
     public ResponseEntity<?> rejeterLot(
             @RequestBody Object body) {
         List<Long> ids = extraireIds(body);
@@ -227,7 +227,7 @@ public class AdminController {
     /**
      * Modifie nom, catégorie et synonymes d'une compétence existante.
      */
-        @PutMapping("/competences/{id}")
+    @PutMapping("/competences/{id}")
     public ResponseEntity<?> modifier(
             @PathVariable Long id,
             @RequestBody Map<String, Object> body) {
@@ -243,12 +243,12 @@ public class AdminController {
         } catch (CompetenceDejaExistanteException e) {
             return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("message", e.getMessage()));
         } catch (Exception e) {
-            return ResponseEntity.badRequest().body(Map.of("message", e.getMessage()));
+            return ErreursApi.reponse(e, "L'opération n'a pas pu aboutir.");
         }
     }
 
     /** Import idempotent de compétences depuis un fichier CSV (nom;categorie;synonymes). */
-        @PostMapping(value = "/competences/import-csv", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PostMapping(value = "/competences/import-csv", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<?> importerCsv(
             @RequestParam("file") MultipartFile file) {
         if (file.isEmpty()) {
@@ -258,13 +258,12 @@ public class AdminController {
             Map<String, Integer> rapport = adminCompetenceService.importerCsv(file.getInputStream(), adminCourant());
             return ResponseEntity.ok(rapport);
         } catch (Exception e) {
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                    .body(Map.of("message", "Erreur lors de l'import : " + e.getMessage()));
+            return ErreursApi.reponse(e, "L'import a échoué.");
         }
     }
 
     /** Export CSV de toutes les compétences VALIDEE. */
-        @GetMapping("/competences/export-csv")
+    @GetMapping("/competences/export-csv")
     public ResponseEntity<String> exporterCsv() {
         String csv = adminCompetenceService.exporterCsv();
         return ResponseEntity.ok()
@@ -278,7 +277,7 @@ public class AdminController {
     // ──────────────────────────────────────────────────────────────────────────
 
     /** Liste des utilisateurs avec filtres et recherche. */
-        @GetMapping("/utilisateurs")
+    @GetMapping("/utilisateurs")
     public ResponseEntity<List<UtilisateurAdminDto>> listerUtilisateurs(
             @RequestParam(required = false) Role role,
             @RequestParam(required = false) Boolean actif,
@@ -287,7 +286,7 @@ public class AdminController {
     }
 
     /** Fiche détaillée d'un utilisateur. */
-        @GetMapping("/utilisateurs/{id}")
+    @GetMapping("/utilisateurs/{id}")
     public ResponseEntity<?> obtenirDetailUtilisateur(@PathVariable Long id) {
         try {
             return ResponseEntity.ok(adminUtilisateurService.obtenirDetail(id));
@@ -297,7 +296,7 @@ public class AdminController {
     }
 
     /** Suspendre ou réactiver un utilisateur. */
-        @PatchMapping("/utilisateurs/{id}/statut")
+    @PatchMapping("/utilisateurs/{id}/statut")
     public ResponseEntity<?> changerStatutUtilisateur(
             @PathVariable Long id,
             @RequestBody Map<String, Boolean> body) {
@@ -311,12 +310,12 @@ public class AdminController {
         } catch (EntityNotFoundException e) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("message", e.getMessage()));
         } catch (Exception e) {
-            return ResponseEntity.badRequest().body(Map.of("message", e.getMessage()));
+            return ErreursApi.reponse(e, "L'opération n'a pas pu aboutir.");
         }
     }
 
     /** Création d'un compte administrateur. */
-        @PostMapping("/utilisateurs/admin")
+    @PostMapping("/utilisateurs/admin")
     public ResponseEntity<?> creerAdmin(
             @Valid @RequestBody AdminCreationRequest request) {
         try {
@@ -332,7 +331,7 @@ public class AdminController {
         } catch (IllegalArgumentException e) {
             return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("message", e.getMessage()));
         } catch (Exception e) {
-            return ResponseEntity.badRequest().body(Map.of("message", e.getMessage()));
+            return ErreursApi.reponse(e, "L'opération n'a pas pu aboutir.");
         }
     }
 
@@ -341,7 +340,7 @@ public class AdminController {
     // ──────────────────────────────────────────────────────────────────────────
 
     /** Liste des offres pour l'administration avec filtres. */
-        @GetMapping("/offres")
+    @GetMapping("/offres")
     public ResponseEntity<List<AdminOffreDto>> listerOffres(
             @RequestParam(required = false) StatutOffre statut,
             @RequestParam(required = false) String domaine,
@@ -350,7 +349,7 @@ public class AdminController {
     }
 
     /** Clôture d'une offre par l'administrateur avec motif. */
-        @PatchMapping("/offres/{id}/cloturer")
+    @PatchMapping("/offres/{id}/cloturer")
     public ResponseEntity<?> cloturerOffre(
             @PathVariable Long id,
             @RequestBody(required = false) Map<String, String> body) {
@@ -361,18 +360,18 @@ public class AdminController {
         } catch (EntityNotFoundException e) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("message", e.getMessage()));
         } catch (Exception e) {
-            return ResponseEntity.badRequest().body(Map.of("message", e.getMessage()));
+            return ErreursApi.reponse(e, "L'opération n'a pas pu aboutir.");
         }
     }
 
     /** Statistiques globales de la plateforme. */
-        @GetMapping("/statistiques")
+    @GetMapping("/statistiques")
     public ResponseEntity<AdminStatsDto> obtenirStatistiques() {
         return ResponseEntity.ok(adminStatistiquesService.obtenirStatistiques());
     }
 
     /** Journal d'audit avec filtres. */
-        @GetMapping("/audit-logs")
+    @GetMapping("/audit-logs")
     public ResponseEntity<List<AuditLog>> listerAuditLogs(
             @RequestParam(required = false) String action,
             @RequestParam(required = false) String q) {

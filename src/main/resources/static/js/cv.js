@@ -128,6 +128,15 @@ document.addEventListener('DOMContentLoaded', () => {
             return item;
         })));
 
+        parts.push(section('Certifications', (cv.certifications || []).map(c => {
+            const item = el('div', 'cv-item');
+            const d = c.dateObtention ? new Date(c.dateObtention + 'T00:00:00').toLocaleDateString('fr-FR', { month: 'short', year: 'numeric' }) : '';
+            item.append(itemTop(el('h3', 'cv-item-title', c.nom), d));
+            item.append(el('p', 'cv-item-org-line', c.organisme));
+            if (c.competences?.length) item.append(el('p', 'cv-item-skills', c.competences.join(' · ')));
+            return item;
+        })));
+
         parts.push(section('Compétences', (cv.competences || []).map(g => {
             const row = el('div', 'cv-skill-row');
             row.append(el('span', 'cv-skill-cat', g.categorie), el('span', 'cv-skill-list', g.competences.join(', ')));
@@ -263,9 +272,117 @@ document.addEventListener('DOMContentLoaded', () => {
         return;
     }
 
+    // ---------- Import d'un CV PDF : analyse, vérification, puis ajout de ce qui est coché
+    const importBox = document.getElementById('cv-import');
+    const importStatus = document.getElementById('cv-import-status');
+    const review = document.getElementById('cv-import-review');
+    const fileInput = document.getElementById('cv-import-file');
+    const drop = document.getElementById('cv-drop');
+    let pendingFile = null;
+    const escHtml = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+    async function refreshImported() {
+        const cur = document.getElementById('cv-import-current');
+        try {
+            const a = await api('/api/account');
+            cur.innerHTML = a.hasCv
+                ? 'PDF importé enregistré · <a href="/api/account/cv" target="_blank" rel="noopener">Voir</a> · <button type="button" class="cv-link-btn" id="cv-import-delete">Supprimer</button>'
+                : 'Aucun PDF importé pour l’instant.';
+            document.getElementById('cv-import-delete')?.addEventListener('click', async () => {
+                if (!window.confirm('Supprimer le PDF importé ? Les candidatures déjà envoyées gardent leur copie.')) return;
+                await fetch('/api/account/cv', { method: 'DELETE' });
+                refreshImported();
+            });
+        } catch (_) { cur.textContent = ''; }
+    }
+    function openImport() {
+        importBox.hidden = false;
+        editor.hidden = true;
+        refreshImported();
+        importBox.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    async function analyse(file) {
+        review.hidden = true;
+        if (!file) return;
+        if (file.type && file.type !== 'application/pdf') { importStatus.textContent = 'Choisissez un fichier PDF.'; return; }
+        if (file.size > 5 * 1024 * 1024) { importStatus.textContent = 'Le PDF dépasse 5 Mo.'; return; }
+        pendingFile = file;
+        importStatus.textContent = `Lecture de « ${file.name} »…`;
+        const fd = new FormData(); fd.append('file', file);
+        try {
+            const a = await api('/api/account/cv-import/analyse', { method: 'POST', body: fd });
+            renderReview(a);
+        } catch (e) { importStatus.textContent = e.message; }
+    }
+
+    function renderReview(a) {
+        const row = (key, label, value, current) => value ? `<label class="cv-check"><input type="checkbox" name="${key}" value="${escHtml(value)}" ${current && current === value ? '' : 'checked'}>
+            <span><strong>${label}</strong> ${escHtml(value)}${current && current !== value ? `<small>Remplace : ${escHtml(current)}</small>` : current === value ? '<small>Déjà dans votre profil</small>' : ''}</span></label>` : '';
+        const cur = a.profilActuel || {};
+        const contact = [row('telephone', 'Téléphone', a.telephone, cur.telephone), row('linkedin', 'LinkedIn', a.linkedin, cur.linkedin),
+            row('github', 'GitHub', a.github, cur.github), row('portfolio', 'Site / portfolio', a.portfolio, cur.portfolio)].join('');
+        const langues = (a.langues || []).map(l => `<label class="cv-check"><input type="checkbox" name="langue" value="${escHtml(l)}" checked><span>${escHtml(l)}</span></label>`).join('');
+        const comps = (a.competences || []).map(c => `<label class="cv-check cv-check-chip${c.dejaDansProfil ? ' is-known' : ''}"><input type="checkbox" name="competence" value="${c.id}" ${c.dejaDansProfil ? 'checked disabled' : 'checked'}>
+            <span>${escHtml(c.nom)}${c.dejaDansProfil ? '<small>déjà dans votre liste</small>' : ''}</span></label>`).join('');
+        if (!a.texteLisible) {
+            importStatus.textContent = 'Aucun texte n’a pu être lu : ce PDF est probablement une image scannée. Vous pouvez quand même l’enregistrer pour postuler avec.';
+        } else {
+            const n = (a.competences || []).filter(c => !c.dejaDansProfil).length;
+            importStatus.textContent = `Analyse terminée : ${n} nouvelle${n > 1 ? 's' : ''} compétence${n > 1 ? 's' : ''} du catalogue repérée${n > 1 ? 's' : ''}. Vérifiez avant d’ajouter.`;
+        }
+        review.innerHTML = `
+            ${contact ? `<fieldset class="cv-fieldset"><legend>Coordonnées et liens</legend>${contact}<p class="cv-field-note">Le téléphone reste privé : il n’apparaît que sur votre propre CV.</p></fieldset>` : ''}
+            ${langues ? `<fieldset class="cv-fieldset"><legend>Langues</legend>${langues}</fieldset>` : ''}
+            ${comps ? `<fieldset class="cv-fieldset"><legend>Compétences du catalogue trouvées dans le CV</legend><div class="cv-check-grid">${comps}</div>
+                <p class="cv-field-note">Elles seront ajoutées comme <strong>déclarées</strong>. Pour qu’elles comptent davantage, reliez-les ensuite à vos projets, expériences ou certifications dans <a href="/mon-compte.html">Mon compte</a>.</p></fieldset>` : ''}
+            <label class="cv-check cv-keep"><input type="checkbox" name="keep" checked><span><strong>Conserver ce PDF</strong> pour pouvoir postuler avec (il remplace le PDF importé précédent)</span></label>
+            <div class="cv-editor-actions">
+                <button type="button" class="cv-btn" id="cv-import-cancel">Annuler</button>
+                <button type="submit" class="cv-btn cv-btn-primary">Ajouter à mon profil</button>
+            </div>`;
+        review.hidden = false;
+        document.getElementById('cv-import-cancel').addEventListener('click', () => { review.hidden = true; importStatus.textContent = ''; fileInput.value = ''; pendingFile = null; });
+    }
+
+    review.addEventListener('submit', async e => {
+        e.preventDefault();
+        const f = review;
+        const val = name => f.querySelector(`input[name="${name}"]:checked`)?.value || null;
+        const payload = {
+            telephone: val('telephone'), linkedin: val('linkedin'), github: val('github'), portfolio: val('portfolio'),
+            langues: [...f.querySelectorAll('input[name="langue"]:checked')].map(i => i.value),
+            competenceIds: [...f.querySelectorAll('input[name="competence"]:checked:not(:disabled)')].map(i => Number(i.value))
+        };
+        const submit = f.querySelector('button[type="submit"]');
+        submit.disabled = true;
+        importStatus.textContent = 'Enregistrement…';
+        try {
+            const r = await api('/api/account/cv-import/confirmer', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+            let msg = r.message || 'Profil mis à jour.';
+            if (f.keep.checked && pendingFile) {
+                const fd = new FormData(); fd.append('file', pendingFile);
+                await api('/api/account/cv', { method: 'POST', body: fd });
+                msg += ' PDF enregistré : vous pouvez le choisir au moment de postuler.';
+            }
+            review.hidden = true; fileInput.value = ''; pendingFile = null;
+            importStatus.textContent = msg;
+            refreshImported();
+            await load();
+        } catch (err) { importStatus.textContent = err.message; }
+        finally { submit.disabled = false; }
+    });
+
+    fileInput.addEventListener('change', () => analyse(fileInput.files[0]));
+    ['dragenter', 'dragover'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.add('is-over'); }));
+    ['dragleave', 'drop'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.remove('is-over'); }));
+    drop.addEventListener('drop', e => analyse(e.dataTransfer.files[0]));
+
     load().then(cv => {
         if (!cv) return;
-        actions.append(btn('Modifier le CV', 'cv-btn', openEditor),
+        if (location.hash === '#importer') openImport();
+        actions.append(btn('Importer un CV (PDF)', 'cv-btn', openImport),
+            btn('Modifier le CV', 'cv-btn', openEditor),
             btn('Projets & expériences', 'cv-btn', null, '/mon-compte.html'),
             btn('Imprimer', 'cv-btn', print),
             btn('Télécharger le PDF', 'cv-btn cv-btn-primary', download));

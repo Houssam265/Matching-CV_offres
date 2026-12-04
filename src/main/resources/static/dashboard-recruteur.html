@@ -5,8 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Tableau de bord Recruteur — Matching CV-Offres</title>
-    <script src="/js/session.js"></script>
-    <script>MatchingCVSession.protect('RECRUTEUR');</script>
+    <script src="/js/session.js" data-protect="RECRUTEUR"></script>
     <script src="/js/vendor/sockjs-1.6.1.min.js"></script>
     <script src="/js/vendor/stomp-2.3.3.min.js"></script>
     <link rel="stylesheet" href="/css/style.css">
@@ -17,7 +16,7 @@
     <script src="/js/recruteur.js" defer></script>
     <link rel="stylesheet" href="/css/interface.css" />
 <link rel="stylesheet" href="/css/sidebar.css?v=3"><link rel="stylesheet" href="/css/navigation.css?v=3"><link rel="stylesheet" href="/css/theme.css"><link rel="icon" href="/favicon.svg" type="image/svg+xml"></head>
-<body class="has-sidebar" data-page="dashboard"><script>try{document.body.classList.toggle('sidebar-pinned',localStorage.getItem('matchingcv_sidebar_pinned')!=='false');}catch(e){document.body.classList.add('sidebar-pinned');}document.body.classList.add('navigation-loading');</script>
+<body class="has-sidebar" data-page="dashboard"><script src="/js/shell-boot.js"></script>
 <a class="skip-link" href="#main-content">Aller au contenu</a>
     <!-- BACKDROP OVERLAY SUR MOBILE -->
     <div class="sidebar-backdrop" id="sidebar-backdrop"></div>
@@ -202,7 +201,7 @@
         </header>
 
     <!-- HERO BANNER -->
-    <header class="recruit-hero workspace-hero"><div class="workspace-hero-photo" aria-hidden="true"></div>
+    <header class="recruit-hero workspace-hero">
         <div class="recruit-hero-inner">
             <div class="recruit-hero-text">
                 <div class="recruit-hero-badge">

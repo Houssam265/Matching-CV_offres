@@ -233,7 +233,7 @@ public class CoachServiceImpl implements CoachService {
                             detail.entreprise(),
                             "LIER_PROJET",
                             "Lier à un projet",
-                            "/dashboard-etudiant.html?open=profil",
+                            "/mon-compte.html",
                             0.4,
                             0.7,
                             2
@@ -322,7 +322,7 @@ public class CoachServiceImpl implements CoachService {
                         meilleureOffre.getRecruteur() != null ? meilleureOffre.getRecruteur().getNomEntreprise() : "",
                         "LIER_PROJET",
                         "Lier à un projet",
-                        "/dashboard-etudiant.html?open=profil",
+                        "/mon-compte.html",
                         0.4,
                         0.7,
                         2
@@ -453,7 +453,7 @@ public class CoachServiceImpl implements CoachService {
                     null, null, null, null, null,
                     "PROFIL_PROJET",
                     "Associer aux projets",
-                    "/dashboard-etudiant.html?open=profil",
+                    "/mon-compte.html",
                     0.4, 0.7,
                     3
             ));
@@ -473,7 +473,7 @@ public class CoachServiceImpl implements CoachService {
                     null, null, null, null, null,
                     "PROFIL_EXPERIENCE",
                     "Associer aux expériences",
-                    "/dashboard-etudiant.html?open=profil",
+                    "/mon-compte.html",
                     0.4, 0.8,
                     2
             ));
@@ -492,7 +492,7 @@ public class CoachServiceImpl implements CoachService {
                     null, null, null, null, null,
                     "PROFIL_COMPLETER",
                     "Compléter mon profil",
-                    "/dashboard-etudiant.html?open=profil",
+                    "/mon-compte.html",
                     (double) completion, 100.0,
                     5
             ));

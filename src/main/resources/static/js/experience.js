@@ -6,6 +6,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const sidebar = document.querySelector('.app-sidebar, #app-sidebar');
     if (!user || !sidebar) return;
     const recruiter = user.role === 'RECRUTEUR';
+    const admin = user.role === 'ADMIN';
     const file = location.pathname.split('/').pop();
     const dashboard = file === 'dashboard-recruteur.html' || file === 'dashboard-etudiant.html';
     const icon = (path) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${path}</svg>`;
@@ -23,21 +24,27 @@ document.addEventListener('DOMContentLoaded', () => {
     ] : [
         ['profile','Construire mon profil','Mettez en valeur vos projets et vos expériences.','/mon-compte.html'],
         ['search','Trouver une opportunité','Explorez les offres adaptées à vos compétences.','/offres-recommandees.html'],
-        ['chart','Améliorer mon CV','Identifiez vos points forts avec le coach.','/coach-cv.html']
+        ['chart','Mon CV','Prévisualisez et téléchargez votre CV en PDF.','/cv.html']
     ];
-    sidebar.querySelectorAll('a[href="/compte.html"], a[href="/suivi.html"]').forEach(link => link.closest('li')?.remove());
-    if (recruiter) {
-        sidebar.querySelectorAll('a[href="/entretiens.html"]').forEach(link => link.closest('li')?.remove());
-        const interviewItem = document.createElement('li'); interviewItem.className = 'sidebar-item';
-        interviewItem.innerHTML = `<a class="sidebar-link" href="/entretiens.html" title="Entretiens"><span class="sidebar-link-icon">${icon('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 11h18M8 15h3"/>')}</span><span class="sidebar-link-label">Entretiens</span></a>`;
-        sidebar.querySelector('a[href="/mes-offres.html"]')?.closest('li')?.after(interviewItem);
-        if (!interviewItem.isConnected) sidebar.querySelector('.sidebar-list')?.append(interviewItem);
+    // Pages retirées : les entretiens se fixent désormais via la messagerie.
+    sidebar.querySelectorAll('a[href="/compte.html"], a[href="/suivi.html"], a[href="/entretiens.html"], a[href="/mes-entretiens.html"], a[href="/coach-cv.html"]')
+        .forEach(link => link.closest('li')?.remove());
+    // Intitulés harmonisés : le menu reprend exactement le titre de chaque page.
+    const LIBELLES = {
+        '/offres-recommandees.html': ['Offres d’emploi', 'Offres d’emploi classées selon votre profil'],
+        '/mes-candidatures.html': ['Mes candidatures', 'Suivi de vos candidatures'],
+        '/competences.html': ['Mes compétences', 'Compétences déclarées et leurs preuves'],
+        '/mes-offres.html': ['Mes offres', 'Vos offres publiées et leurs candidats'],
+        '/mon-entreprise.html': ['Mon entreprise', 'Profil de l’entreprise et paramètres du compte']
+    };
+    for (const [href, [label, title]] of Object.entries(LIBELLES)) {
+        sidebar.querySelectorAll(`a[href="${href}"]`).forEach(link => {
+            const l = link.querySelector('.sidebar-link-label');
+            if (l) l.textContent = label;
+            link.title = title;
+        });
     }
-    if (!recruiter) {
-        sidebar.querySelectorAll('a[href="/mes-entretiens.html"]').forEach(link=>link.closest('li')?.remove());
-        const item=document.createElement('li');item.className='sidebar-item';
-        item.innerHTML=`<a class="sidebar-link" href="/mes-entretiens.html"><span class="sidebar-link-icon">${icon('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 11h18"/>')}</span><span class="sidebar-link-label">Mes entretiens</span></a>`;
-        sidebar.querySelector('.sidebar-list')?.append(item);
+    if (!recruiter && !admin) {
         // « Mon compte » (profil + paramètres) et « Mon CV » (aperçu + export PDF) sont deux entrées distinctes.
         const profileLink = sidebar.querySelector('#nav-link-profil');
         const profileLabel = profileLink?.querySelector('.sidebar-link-label');
@@ -50,6 +57,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     // Messagerie : lien dans le menu (juste avant Notifications) avec compteur de non-lus.
     sidebar.querySelectorAll('a[href="/messages.html"]').forEach(link => link.closest('li')?.remove());
+    if (!admin) { // pas de messagerie côté administration
     const messagesItem = document.createElement('li'); messagesItem.className = 'sidebar-item';
     messagesItem.innerHTML = `<a class="sidebar-link" href="/messages.html" title="Messages"><span class="sidebar-link-icon">${icon('<path d="M4 5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H9l-5 4V6a1 1 0 0 1 1-1z"/>')}</span><span class="sidebar-link-label">Messages</span><span class="sidebar-badge-counter" id="sidebar-msg-pill" hidden>0</span></a>`;
     const notifItem = sidebar.querySelector('a[href="/notifications.html"]')?.closest('li');
@@ -71,7 +79,13 @@ document.addEventListener('DOMContentLoaded', () => {
     refreshUnread();
     setInterval(() => { if (!document.hidden) refreshUnread(); }, 45000);
     document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshUnread(); });
-    const logout = document.getElementById('sidebar-logout');
+    }
+    let logout = document.getElementById('sidebar-logout');
+    if (!logout && admin) {
+        logout = document.createElement('button');
+        logout.type = 'button'; logout.id = 'sidebar-logout';
+        logout.addEventListener('click', () => window.MatchingCVSession.logout());
+    }
     const actions = document.getElementById('topbar-nav-cta');
     if (logout && actions) {
         actions.append(logout);
@@ -100,4 +114,24 @@ document.addEventListener('DOMContentLoaded', () => {
         const greeting = document.getElementById('user-prenom');
         if (greeting && user.prenom) greeting.textContent = user.prenom;
     }
+});
+
+// Bienvenue après une inscription avec Google / GitHub : le profil est à compléter.
+document.addEventListener('DOMContentLoaded', () => {
+    const params = new URLSearchParams(location.search);
+    if (params.get('bienvenue') !== '1') return;
+    const user = window.MatchingCVSession?.read();
+    const recruteur = user?.role === 'RECRUTEUR';
+    const box = document.createElement('div');
+    box.className = 'welcome-banner';
+    box.setAttribute('role', 'status');
+    box.innerHTML = `<strong>Bienvenue${user?.prenom ? ' ' + String(user.prenom).replace(/[<>&"]/g, '') : ''} !</strong>
+        <span>${recruteur
+            ? 'Votre compte recruteur est créé. Indiquez le nom et la présentation de votre entreprise : ils apparaissent sur chacune de vos offres.'
+            : 'Votre compte est créé. Complétez votre formation, vos projets et vos compétences : c’est ce qui calcule votre score avec chaque offre.'}</span>
+        <button type="button" aria-label="Fermer">×</button>`;
+    box.querySelector('button').addEventListener('click', () => box.remove());
+    (document.querySelector('main') || document.body).prepend(box);
+    params.delete('bienvenue');
+    history.replaceState(null, '', location.pathname + (params.toString() ? '?' + params : ''));
 });

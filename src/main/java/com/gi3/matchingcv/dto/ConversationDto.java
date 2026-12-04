@@ -22,5 +22,19 @@ public record ConversationDto(
         boolean dernierEnvoyeParMoi,
         long nonLus,
         boolean peutEcrire,
-        String raisonFermeture
-) {}
+        String raisonFermeture,
+        boolean epinglee,
+        boolean sourdine,
+        boolean archivee,
+        boolean bloquee,
+        boolean bloqueParInterlocuteur
+) {
+    public ConversationDto(Long candidatureId, Long offreId, String offreTitre, String entreprise, Long interlocuteurId,
+                           String interlocuteurNom, String interlocuteurDetail, StatutCandidature statut, String dernierMessage,
+                           LocalDateTime dateDernierMessage, boolean dernierEnvoyeParMoi, long nonLus, boolean peutEcrire,
+                           String raisonFermeture) {
+        this(candidatureId, offreId, offreTitre, entreprise, interlocuteurId, interlocuteurNom, interlocuteurDetail, statut,
+                dernierMessage, dateDernierMessage, dernierEnvoyeParMoi, nonLus, peutEcrire, raisonFermeture,
+                false, false, false, false, false);
+    }
+}

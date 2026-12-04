@@ -48,6 +48,18 @@ public record OffreDto(
         return from(offre, null, null);
     }
 
+    /**
+     * Vue publique (candidats) : une compétence proposée par le recruteur n'apparaît
+     * qu'une fois validée par l'administrateur. Le recruteur propriétaire, lui, voit tout.
+     */
+    public static OffreDto publique(Offre offre) {
+        OffreDto d = from(offre);
+        return new OffreDto(d.id(), d.titre(), d.description(), d.domaine(), d.localisation(), d.typeContrat(), d.statut(),
+                d.datePublication(), d.entreprise(),
+                d.competences().stream().filter(c -> c.statut() == null || c.statut() == StatutCompetence.VALIDEE).toList(),
+                d.nbCandidatures(), d.nbATraiter(), d.entrepriseBloc(), d.dateLimite());
+    }
+
     public static OffreDto from(Offre offre, Long nbCandidatures, Long nbATraiter) {
         String entreprise = (offre.getRecruteur() != null) ? offre.getRecruteur().getNomEntreprise() : null;
         EntrepriseBlocDto entrepriseBloc = null;

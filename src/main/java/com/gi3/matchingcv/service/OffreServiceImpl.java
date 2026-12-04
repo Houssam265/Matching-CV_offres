@@ -227,7 +227,7 @@ public class OffreServiceImpl implements OffreService {
             long aTraiter = candidatures.countByOffreIdAndStatut(offre.getId(), StatutCandidature.ENVOYEE);
             return OffreDto.from(offre, total, aTraiter);
         }
-        return OffreDto.from(offre);
+        return OffreDto.publique(offre); // compétences non validées masquées aux candidats
     }
 
     @Override
@@ -252,7 +252,7 @@ public class OffreServiceImpl implements OffreService {
                 .filter(o -> contient(o.getDomaine(), domaine) && contient(o.getLocalisation(), localisation))
                 .filter(o -> typeContrat == null || o.getTypeContrat() == typeContrat)
                 .sorted(Comparator.comparing(Offre::getDatePublication, Comparator.nullsLast(Comparator.reverseOrder())))
-                .map(OffreDto::from).toList();
+                .map(OffreDto::publique).toList();
     }
 
     private boolean contient(String valeur, String filtre) {

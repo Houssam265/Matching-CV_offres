@@ -22,6 +22,8 @@ public record OffreRecommandeeDto(
         Double score,
         boolean scoreDisponible,
         MatchingDetailDto detailScore,
-        List<OffreDto.CompetenceDto> competences
+        List<OffreDto.CompetenceDto> competences,
+        /** Date limite de candidature (null si aucune). */
+        LocalDateTime dateLimite
 ) {
 }

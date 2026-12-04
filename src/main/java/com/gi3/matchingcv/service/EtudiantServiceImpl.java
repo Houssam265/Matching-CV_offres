@@ -43,6 +43,12 @@ public class EtudiantServiceImpl implements EtudiantService {
     private final ProjetRepository projetRepository;
     private final ExperienceProfessionnelleRepository experienceRepository;
     private final ProfilCompetenceRepository profilCompetenceRepository;
+    private com.gi3.matchingcv.repository.CertificationRepository certificationRepository;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setCertificationRepository(com.gi3.matchingcv.repository.CertificationRepository certificationRepository) {
+        this.certificationRepository = certificationRepository;
+    }
 
     /**
      * Injection par constructeur (IoC) : la classe déclare explicitement ses dépendances,
@@ -103,8 +109,14 @@ public class EtudiantServiceImpl implements EtudiantService {
         List<Projet> projets = projetRepository.findByEtudiantId(etudiantId);
         List<ExperienceProfessionnelle> experiences = experienceRepository.findByEtudiantId(etudiantId);
 
+        List<com.gi3.matchingcv.model.Certification> certifs = certificationRepository == null ? List.of()
+                : certificationRepository.findByEtudiantIdOrderByDateObtentionDesc(etudiantId).stream()
+                        .filter(com.gi3.matchingcv.model.Certification::estValide).toList();
         List<EtudiantCompetenceDTO> dtos = new ArrayList<>();
         for (Competence comp : etudiant.getCompetences()) {
+            int nbCertifications = (int) certifs.stream()
+                    .filter(x -> x.getCompetences().stream().anyMatch(c -> c.getId().equals(comp.getId())))
+                    .count();
             int nbProjets = (int) projets.stream()
                     .filter(p -> p.getCompetences().stream().anyMatch(c -> c.getId().equals(comp.getId())))
                     .count();
@@ -117,7 +129,8 @@ public class EtudiantServiceImpl implements EtudiantService {
                     comp.getCategorie(),
                     comp.getStatut(),
                     nbProjets,
-                    nbExperiences
+                    nbExperiences,
+                    nbCertifications
             ));
         }
         return dtos;

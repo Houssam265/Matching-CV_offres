@@ -29,8 +29,26 @@ public record CandidatureDto(
         @JsonInclude(JsonInclude.Include.NON_NULL)
         String message,
         @JsonInclude(JsonInclude.Include.NON_NULL)
-        Boolean favori
+        Boolean favori,
+        @JsonInclude(JsonInclude.Include.NON_NULL)
+        String messageRecruteur,
+        @JsonInclude(JsonInclude.Include.NON_NULL)
+        String cvEnvoye
 ) {
+    public CandidatureDto(Long id, Long etudiantId, Long offreId, String offreTitre,
+                          String entreprise, String domaine, String localisation,
+                          TypeContrat typeContrat, StatutOffre statutOffre,
+                          Double score, StatutCandidature statut, LocalDateTime dateCandidature,
+                          String message, Boolean favori) {
+        this(id, etudiantId, offreId, offreTitre, entreprise, domaine, localisation, typeContrat, statutOffre, score, statut, dateCandidature, message, favori, null, null);
+    }
+
+    /** Même candidature, avec la source du CV joint (IMPORTE ou GENERE). */
+    public CandidatureDto avecCv(String source) {
+        return new CandidatureDto(id, etudiantId, offreId, offreTitre, entreprise, domaine, localisation, typeContrat, statutOffre,
+                score, statut, dateCandidature, message, favori, messageRecruteur, source);
+    }
+
     public CandidatureDto(Long id, Long etudiantId, Long offreId, String offreTitre,
                           String entreprise, String domaine, String localisation,
                           TypeContrat typeContrat, StatutOffre statutOffre,
@@ -63,7 +81,9 @@ public record CandidatureDto(
                 c.getStatut(),
                 c.getDateCandidature(),
                 c.getMessage(),
-                c.getFavori()
+                c.getFavori(),
+                c.getMessageRecruteur(),
+                null
         );
     }
 }

@@ -5,8 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Mon entreprise — Matching CV-Offres</title>
-    <script src="/js/session.js"></script>
-    <script>MatchingCVSession.protect('RECRUTEUR');</script>
+    <script src="/js/session.js" data-protect="RECRUTEUR"></script>
     <script src="/js/vendor/sockjs-1.6.1.min.js"></script>
     <script src="/js/vendor/stomp-2.3.3.min.js"></script>
     <link rel="stylesheet" href="/css/style.css">
@@ -17,7 +16,7 @@
     <script src="/js/recruteur.js" defer></script>
     <link rel="stylesheet" href="/css/interface.css" />
 <link rel="stylesheet" href="/css/sidebar.css?v=3"><link rel="stylesheet" href="/css/navigation.css?v=3"><link rel="stylesheet" href="/css/theme.css"><link rel="icon" href="/favicon.svg" type="image/svg+xml"></head>
-<body class="has-sidebar" data-page="mon-entreprise"><script>try{document.body.classList.toggle('sidebar-pinned',localStorage.getItem('matchingcv_sidebar_pinned')!=='false');}catch(e){document.body.classList.add('sidebar-pinned');}document.body.classList.add('navigation-loading');</script>
+<body class="has-sidebar" data-page="mon-entreprise"><script src="/js/shell-boot.js"></script>
 <a class="skip-link" href="#main-content">Aller au contenu</a>
     <!-- BACKDROP OVERLAY SUR MOBILE -->
     <div class="sidebar-backdrop" id="sidebar-backdrop"></div>
@@ -212,7 +211,7 @@
                     </svg>
                     Profil Recruteur &amp; Identité Entreprise
                 </div>
-                <h1 id="page-title">Mon <span>Entreprise</span></h1>
+                <h1 id="page-title">Mon <span>entreprise</span></h1>
                 <p>Configurez la présentation de votre société. Ces éléments composent le bloc entreprise affiché aux utilisateurs sur chacune de vos offres.</p>
             </div>
             <div class="recruit-hero-actions">
@@ -392,6 +391,7 @@
     <script src="/js/portal-shell.js"></script><script src="/js/sidebar.js?v=2.0"></script>
     <script src="/js/experience.js" defer></script>
 <script src="/js/profile-photo.js" defer></script>
+<script src="/js/email-code.js" defer></script>
 <script src="/js/account-settings.js" defer></script>
 </body>
 </html>

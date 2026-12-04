@@ -30,6 +30,10 @@ public class NotificationServiceImpl implements NotificationService {
     private final CandidatureRepository candidatureRepository;
     private final CompetenceRepository competenceRepository;
     private final SimpMessagingTemplate messagingTemplate;
+    private EmailNotificationService emails;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setEmails(EmailNotificationService emails) { this.emails = emails; }
 
     public NotificationServiceImpl(
             NotificationRepository notificationRepository,
@@ -106,6 +110,18 @@ public class NotificationServiceImpl implements NotificationService {
 
         // Envoi temps réel via WebSocket STOMP après le commit de la transaction
         diffuserApresCommit(destinataireId, dto);
+
+        // Doublure email (asynchrone, après commit) selon les préférences du destinataire
+        if (emails != null && EmailNotificationService.categorie(type) != null) {
+            Runnable email = () -> emails.envoyer(destinataireId, type, titre, message, lien);
+            if (TransactionSynchronizationManager.isSynchronizationActive()) {
+                TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                    @Override public void afterCommit() { email.run(); }
+                });
+            } else {
+                email.run();
+            }
+        }
 
         return dto;
     }

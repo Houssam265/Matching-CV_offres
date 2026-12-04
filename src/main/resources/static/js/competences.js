@@ -67,6 +67,7 @@ document.addEventListener('DOMContentLoaded', () => {
             }
 
             studentCompetences = await response.json();
+            remplirCategories();
             updateStatistics(studentCompetences);
             applyFilter();
         } catch (error) {
@@ -446,36 +447,40 @@ document.addEventListener('DOMContentLoaded', () => {
             // Statut : Validée (vert), En attente (orange), Rejetée (rouge)
             const statut = comp.statut || 'VALIDEE';
             let statutClass = 'badge-status-validee';
-            let statutLabel = 'Validée';
+            let statutLabel = 'Approuvée';
             let statutIcon = '<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>';
 
             if (statut === 'EN_ATTENTE') {
                 statutClass = 'badge-status-enattente';
-                statutLabel = 'En attente';
+                statutLabel = 'En attente d’approbation';
                 statutIcon = '<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>';
             } else if (statut === 'REJETEE') {
                 statutClass = 'badge-status-rejetee';
-                statutLabel = 'Rejetée';
+                statutLabel = 'Refusée au catalogue';
                 statutIcon = '<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>';
             }
 
             const statutBadge = `<span class="badge-status ${statutClass}">${statutIcon} ${escapeHtml(statutLabel)}</span>`;
 
-            // Utilisation ("2 projets · 1 expérience" ou "Non utilisée")
+            // Preuve : déclarée seulement, utilisée (projets / expériences) ou certifiée
             const nbP = comp.nbProjets || 0;
             const nbE = comp.nbExperiences || 0;
+            const nbC = comp.nbCertifications || 0;
             let utilisationHtml = '';
 
-            if (nbP === 0 && nbE === 0) {
-                utilisationHtml = `<span class="badge-usage-none">Non utilisée</span>`;
+            if (nbP === 0 && nbE === 0 && nbC === 0) {
+                utilisationHtml = `<span class="badge-usage-none" title="Liez-la à un projet, une expérience ou une certification pour qu’elle compte davantage">Déclarée seulement</span>
+                    <a class="usage-hint" href="/mon-compte.html">Ajouter une preuve</a>`;
             } else {
                 const parts = [];
-                if (nbP > 0) parts.push(`${nbP} projet${nbP > 1 ? 's' : ''}`);
                 if (nbE > 0) parts.push(`${nbE} exp&eacute;rience${nbE > 1 ? 's' : ''}`);
+                if (nbP > 0) parts.push(`${nbP} projet${nbP > 1 ? 's' : ''}`);
+                if (nbC > 0) parts.push(`${nbC} certification${nbC > 1 ? 's' : ''}`);
+                const niveau = nbE > 0 ? 'Utilisée en entreprise' : nbC > 0 ? 'Certifiée' : 'Utilisée en projet';
                 utilisationHtml = `<span class="usage-text">
                     <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="vertical-align:-1px;"><polyline points="20 6 9 17 4 12"/></svg>
-                    ${parts.join(' &middot; ')}
-                </span>`;
+                    <strong>${niveau}</strong>
+                </span><span class="usage-detail">${parts.join(' &middot; ')}</span>`;
             }
 
             tr.innerHTML = `
@@ -528,18 +533,34 @@ document.addEventListener('DOMContentLoaded', () => {
     /* ═══════════════════════════════════════════════════════════
        7. RECHERCHE ET FILTRAGE DU TABLEAU
     ═══════════════════════════════════════════════════════════ */
+    const fPreuve = document.getElementById('filter-preuve');
+    const fStatut = document.getElementById('filter-statut');
+    const fCat = document.getElementById('filter-categorie');
+    const fReset = document.getElementById('filter-reset');
+
+    function remplirCategories() {
+        if (!fCat) return;
+        const actuelle = fCat.value;
+        const cats = [...new Set(studentCompetences.map(c => c.categorie).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'fr'));
+        fCat.innerHTML = '<option value="">Toutes les catégories</option>' + cats.map(c => `<option>${escapeHtml(c)}</option>`).join('');
+        fCat.value = cats.includes(actuelle) ? actuelle : '';
+    }
+
     function applyFilter() {
         const query = (filterInput ? filterInput.value : '').toLowerCase().trim();
-
-        if (!query) {
-            renderTable(studentCompetences);
-            return;
-        }
+        const preuve = fPreuve?.value || '', statut = fStatut?.value || '', cat = fCat?.value || '';
+        if (fReset) fReset.hidden = !(query || preuve || statut || cat);
 
         const filtered = studentCompetences.filter((c) => {
-            const nomMatch = c.nom && c.nom.toLowerCase().includes(query);
-            const catMatch = c.categorie && c.categorie.toLowerCase().includes(query);
-            return nomMatch || catMatch;
+            const nP = c.nbProjets || 0, nE = c.nbExperiences || 0, nC = c.nbCertifications || 0;
+            if (query && !((c.nom || '').toLowerCase().includes(query) || (c.categorie || '').toLowerCase().includes(query))) return false;
+            if (statut && (c.statut || 'VALIDEE') !== statut) return false;
+            if (cat && c.categorie !== cat) return false;
+            if (preuve === 'DECLAREE' && (nP || nE || nC)) return false;
+            if (preuve === 'PROUVEE' && !(nP || nE || nC)) return false;
+            if (preuve === 'EXPERIENCE' && !nE) return false;
+            if (preuve === 'CERTIFIEE' && !nC) return false;
+            return true;
         });
 
         renderTable(filtered);
@@ -548,6 +569,12 @@ document.addEventListener('DOMContentLoaded', () => {
     if (filterInput) {
         filterInput.addEventListener('input', applyFilter);
     }
+    [fPreuve, fStatut, fCat].forEach(s => s?.addEventListener('change', applyFilter));
+    fReset?.addEventListener('click', () => {
+        if (filterInput) filterInput.value = '';
+        [fPreuve, fStatut, fCat].forEach(s => { if (s) s.value = ''; });
+        applyFilter();
+    });
 
     if (refreshBtn) {
         refreshBtn.addEventListener('click', loadStudentCompetences);
@@ -558,7 +585,7 @@ document.addEventListener('DOMContentLoaded', () => {
     ═══════════════════════════════════════════════════════════ */
     function updateStatistics(list) {
         const total = list.length;
-        const nonUtilisees = list.filter(c => (c.nbProjets || 0) === 0 && (c.nbExperiences || 0) === 0).length;
+        const nonUtilisees = list.filter(c => (c.nbProjets || 0) === 0 && (c.nbExperiences || 0) === 0 && (c.nbCertifications || 0) === 0).length;
 
         if (competencesCount) competencesCount.textContent = `${total}`;
         if (statTotalCount) statTotalCount.textContent = `${total}`;

@@ -1,0 +1,18 @@
+# Tunnel nommé géré en local (alternative au jeton CLOUDFLARE_TUNNEL_TOKEN).
+# 1. cloudflared tunnel login
+# 2. cloudflared tunnel create matchingcv          -> crée <ID>.json dans %USERPROFILE%\.cloudflared
+# 3. cloudflared tunnel route dns matchingcv matchingcv.votredomaine.com
+# 4. Copier ce fichier en config.yml, remplacer <ID> et le domaine, puis :
+#    cloudflared tunnel --config deploy\cloudflare\config.yml run matchingcv
+# 5. Dans .env : PUBLIC_URL=https://matchingcv.votredomaine.com (et mettre à jour Google / GitHub).
+
+tunnel: <ID>
+credentials-file: C:\Users\<VOUS>\.cloudflared\<ID>.json
+
+ingress:
+  - hostname: matchingcv.votredomaine.com
+    service: http://localhost:8080
+    originRequest:
+      # WebSocket (notifications temps réel) : géré nativement par le tunnel.
+      connectTimeout: 30s
+  - service: http_status:404

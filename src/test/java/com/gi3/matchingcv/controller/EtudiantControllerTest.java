@@ -76,7 +76,7 @@ class EtudiantControllerTest {
                 10L, "Dev Java", "Desc", "IT", "Paris",
                 com.gi3.matchingcv.model.enums.TypeContrat.CDI,
                 com.gi3.matchingcv.model.enums.StatutOffre.ACTIVE,
-                null, "Tech Corp", 76.0, true, null, List.of()
+                null, "Tech Corp", 76.0, true, null, List.of(), null
         );
 
         when(matchingService.recommanderOffres(1L, null, null, null)).thenReturn(List.of(reco));

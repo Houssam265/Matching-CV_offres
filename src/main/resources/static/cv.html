@@ -3,15 +3,14 @@
 <head>
  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
  <title>Mon CV — MatchingCV</title>
- <script src="/js/api-client.js"></script><script src="/js/session.js"></script>
- <script>(()=>{const u=MatchingCVSession.protect();if(u&&u.role==='ADMIN')location.replace('/admin-dashboard.html');})();</script>
+ <script src="/js/api-client.js"></script><script src="/js/session.js" data-protect="ETUDIANT RECRUTEUR"></script>
  <link rel="stylesheet" href="/css/style.css"><link rel="stylesheet" href="/css/interface.css">
  <link rel="stylesheet" href="/css/account.css"><link rel="stylesheet" href="/css/notifications.css">
  <link rel="stylesheet" href="/css/sidebar.css?v=3"><link rel="stylesheet" href="/css/navigation.css?v=3">
  <link rel="stylesheet" href="/css/cv.css">
 <link rel="stylesheet" href="/css/theme.css"><script src="/js/vendor/sockjs-1.6.1.min.js"></script><script src="/js/vendor/stomp-2.3.3.min.js"></script><link rel="icon" href="/favicon.svg" type="image/svg+xml"></head>
 <body class="cv-page">
- <script>try{document.body.classList.toggle('sidebar-pinned',localStorage.getItem('matchingcv_sidebar_pinned')!=='false');}catch(e){document.body.classList.add('sidebar-pinned');}document.body.classList.add('navigation-loading');</script>
+ <script src="/js/shell-boot.js"></script>
  <main class="account-main cv-main" id="main-content">
   <h1 id="cv-page-title">Mon CV</h1>
   <p class="cv-sub" id="cv-sub">Un CV clair, généré à partir de votre profil. Téléchargez-le en PDF pour l’envoyer à d’autres recruteurs.</p>
@@ -22,6 +21,22 @@
    </div>
    <div class="cv-toolbar-actions" id="cv-actions"></div>
   </div>
+
+  <section class="cv-import" id="cv-import" hidden aria-labelledby="cv-import-title">
+   <div class="cv-import-head">
+    <div>
+     <h2 id="cv-import-title">Importer un CV existant (PDF)</h2>
+     <p class="cv-editor-hint">Nous lisons votre PDF pour proposer coordonnées, liens, langues et compétences. <strong>Rien n’est ajouté sans votre accord</strong> : vous cochez ce que vous gardez.</p>
+    </div>
+    <p class="cv-import-current" id="cv-import-current"></p>
+   </div>
+   <label class="cv-drop" id="cv-drop">
+    <input type="file" id="cv-import-file" accept="application/pdf" hidden>
+    <strong>Choisir un PDF</strong><span>ou déposez-le ici · 5 Mo maximum</span>
+   </label>
+   <p class="cv-editor-status" id="cv-import-status" role="status" aria-live="polite"></p>
+   <form id="cv-import-review" class="cv-import-review" hidden novalidate></form>
+  </section>
 
   <section class="cv-editor" id="cv-editor" hidden aria-labelledby="cv-editor-title">
    <h2 id="cv-editor-title">Modifier mon CV</h2>

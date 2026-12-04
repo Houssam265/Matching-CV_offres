@@ -26,13 +26,19 @@ window.MatchingCVSession = (() => {
         window.location.replace(url);
     }
 
+    /** Rôle(s) autorisé(s) : un rôle, plusieurs séparés par des espaces, ou aucun (tout compte connecté). */
+    function allowed(user, role) {
+        const roles = String(role || '').split(/\s+/).filter(Boolean);
+        return roles.length === 0 || roles.includes(user.role);
+    }
+
     function requireSession(role) {
         const user = read();
         if (!user) {
             redirect('/login.html');
             return null;
         }
-        if (role && user.role !== role) {
+        if (!allowed(user, role)) {
             redirect(dashboards[user.role]);
             return null;
         }
@@ -79,4 +85,14 @@ window.MatchingCVSession = (() => {
     }
 
     return { read, getUser: read, require: requireSession, protect, logout };
+})();
+
+/*
+ * Protection déclarative des pages privées, sans script intégré :
+ * <script src="/js/session.js" data-protect="ETUDIANT"></script>
+ * (plusieurs rôles séparés par des espaces ; valeur vide = tout compte connecté).
+ */
+(() => {
+    const tag = document.currentScript;
+    if (tag && tag.hasAttribute('data-protect')) window.MatchingCVSession.protect(tag.dataset.protect);
 })();

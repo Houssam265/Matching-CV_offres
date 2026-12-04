@@ -10,8 +10,11 @@ jobs:
           distribution: temurin
           java-version: '17'
           cache: maven
-      - run: mvn --batch-mode verify
+      - name: Tests (unitaires, sécurité, intégration H2)
+        run: mvn --batch-mode verify
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: find src/main/resources/static/js -name '*.js' -exec node --check {} \;
+      - name: Vérification syntaxique JavaScript
+        # xargs échoue si un seul fichier est invalide (find -exec … \; ignorerait l'erreur).
+        run: find src/main/resources/static/js -name '*.js' -not -path '*/vendor/*' -print0 | xargs -0 -n1 node --check

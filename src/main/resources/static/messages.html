@@ -3,8 +3,7 @@
 <head>
  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
  <title>Messages — MatchingCV</title>
- <script src="/js/api-client.js"></script><script src="/js/session.js"></script>
- <script>(()=>{const u=MatchingCVSession.protect();if(u&&u.role==='ADMIN')location.replace('/admin-dashboard.html');})();</script>
+ <script src="/js/api-client.js"></script><script src="/js/session.js" data-protect="ETUDIANT RECRUTEUR"></script>
  <script src="/js/vendor/sockjs-1.6.1.min.js"></script>
  <script src="/js/vendor/stomp-2.3.3.min.js"></script>
  <link rel="stylesheet" href="/css/style.css"><link rel="stylesheet" href="/css/interface.css">
@@ -13,7 +12,7 @@
  <link rel="stylesheet" href="/css/messages.css">
 <link rel="stylesheet" href="/css/theme.css"><link rel="icon" href="/favicon.svg" type="image/svg+xml"></head>
 <body>
- <script>try{document.body.classList.toggle('sidebar-pinned',localStorage.getItem('matchingcv_sidebar_pinned')!=='false');}catch(e){document.body.classList.add('sidebar-pinned');}document.body.classList.add('navigation-loading');</script>
+ <script src="/js/shell-boot.js"></script>
  <main class="account-main messages-main" id="main-content">
   <h1>Messages</h1>
   <p class="messages-sub" id="messages-sub">Vos échanges avec les recruteurs, liés à chacune de vos candidatures.</p>
@@ -22,6 +21,11 @@
     <div class="msg-list-head">
      <label class="visually-hidden" for="msg-search">Rechercher une conversation</label>
      <input type="search" id="msg-search" placeholder="Rechercher un nom ou une offre" autocomplete="off">
+     <div class="msg-tabs" role="group" aria-label="Dossier">
+      <button type="button" class="msg-tab on" data-vue="inbox" aria-pressed="true">Boîte de réception</button>
+      <button type="button" class="msg-tab" data-vue="unread" aria-pressed="false">Non lues <span id="msg-unread-count"></span></button>
+      <button type="button" class="msg-tab" data-vue="archives" aria-pressed="false">Archivées <span id="msg-archived-count"></span></button>
+     </div>
     </div>
     <ul class="msg-conversations" id="conv-list" aria-busy="true"></ul>
    </aside>

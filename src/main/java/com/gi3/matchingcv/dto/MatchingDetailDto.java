@@ -21,4 +21,14 @@ public record MatchingDetailDto(
         int nbAtoutsValides,
         List<CompetenceDetailScoreDto> competences
 ) {
+    /**
+     * Vue candidat : les compétences de l'offre encore en attente (ou rejetées) par l'administrateur
+     * ne sont pas affichées. Elles ne comptent de toute façon pas dans le score.
+     */
+    public MatchingDetailDto pourCandidat() {
+        if (competences == null) return this;
+        return new MatchingDetailDto(etudiantId, offreId, offreTitre, entreprise, score, scoreDisponible, message,
+                scoreRequises, scoreAtouts, partRequisesMax, partAtoutsMax, nbRequisesValidees, nbAtoutsValides,
+                competences.stream().filter(c -> !"OFFRE_NON_VALIDEE".equals(c.provenance())).toList());
+    }
 }

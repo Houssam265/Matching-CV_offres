@@ -23,3 +23,11 @@ document.addEventListener('DOMContentLoaded',()=>{
   modal.addEventListener('keydown',e=>{if(e.key==='Escape'){modal.classList.remove('open');return;}if(e.key==='Tab'){const f=fields();if(!f.length)return;if(e.shiftKey&&document.activeElement===f[0]){e.preventDefault();f.at(-1).focus();}else if(!e.shiftKey&&document.activeElement===f.at(-1)){e.preventDefault();f[0].focus();}}});
  });
 });
+// Compteur des signalements à traiter dans le menu admin.
+document.addEventListener('DOMContentLoaded',()=>{
+ const badge=document.getElementById('sidebar-badge-signalements');
+ if(!badge)return;
+ fetch('/api/admin/signalements/compteur').then(r=>r.ok?r.json():null).then(d=>{
+  const n=d?.enAttente||0;badge.textContent=String(n);badge.style.display=n?'':'none';
+ }).catch(()=>{});
+});

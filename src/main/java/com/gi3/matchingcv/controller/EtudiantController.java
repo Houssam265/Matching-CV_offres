@@ -85,7 +85,7 @@ public class EtudiantController {
         } catch (EmailDejaUtiliseException e) {
             return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("message", e.getMessage()));
         } catch (Exception e) {
-            return ResponseEntity.badRequest().body(Map.of("message", "Erreur lors de la création : " + e.getMessage()));
+            return ErreursApi.reponse(e, "La création a échoué.");
         }
     }
 
@@ -104,6 +104,16 @@ public class EtudiantController {
         }
     }
 
+    /** Texte facultatif du corps de requête (null si absent), espaces retirés, longueur bornée. */
+    private static String champTexte(Map<String, Object> body, String cle, String libelle, int max) {
+        Object valeur = body.get(cle);
+        if (valeur == null) return null;
+        if (!(valeur instanceof String texte)) throw new IllegalArgumentException(libelle + " doit être un texte.");
+        String propre = texte.strip();
+        if (propre.length() > max) throw new IllegalArgumentException(libelle + " ne peut pas dépasser " + max + " caractères.");
+        return propre;
+    }
+
     /**
      * Met à jour les informations du profil de l'étudiant (prénom, nom, filière, établissement).
      */
@@ -111,26 +121,30 @@ public class EtudiantController {
     public ResponseEntity<?> mettreAJour(@PathVariable Long id, @RequestBody Map<String, Object> body) {
         try {
             Etudiant etudiant = etudiantService.trouverParId(id);
-            if (body.containsKey("prenom") && body.get("prenom") != null) {
-                etudiant.setPrenom(((String) body.get("prenom")).trim());
+            String prenom = champTexte(body, "prenom", "Le prénom", 100);
+            String nom = champTexte(body, "nom", "Le nom", 100);
+            if (prenom != null) {
+                if (prenom.isEmpty()) throw new IllegalArgumentException("Le prénom est obligatoire.");
+                etudiant.setPrenom(prenom);
             }
-            if (body.containsKey("nom") && body.get("nom") != null) {
-                etudiant.setNom(((String) body.get("nom")).trim());
+            if (nom != null) {
+                if (nom.isEmpty()) throw new IllegalArgumentException("Le nom est obligatoire.");
+                etudiant.setNom(nom);
             }
             if (body.containsKey("filiere")) {
-                Object f = body.get("filiere");
-                etudiant.setFiliere(f != null ? ((String) f).trim() : null);
+                String filiere = champTexte(body, "filiere", "La filière", 100);
+                etudiant.setFiliere(filiere == null || filiere.isEmpty() ? null : filiere);
             }
             if (body.containsKey("etablissement")) {
-                Object e = body.get("etablissement");
-                etudiant.setEtablissement(e != null ? ((String) e).trim() : null);
+                String etablissement = champTexte(body, "etablissement", "L'établissement", 150);
+                etudiant.setEtablissement(etablissement == null || etablissement.isEmpty() ? null : etablissement);
             }
             Etudiant sauve = etudiantService.sauvegarder(etudiant);
             return ResponseEntity.ok(sauve);
         } catch (EntityNotFoundException e) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("message", e.getMessage()));
         } catch (Exception e) {
-            return ResponseEntity.badRequest().body(Map.of("message", "Erreur lors de la mise à jour : " + e.getMessage()));
+            return ErreursApi.reponse(e, "La mise à jour a échoué.");
         }
     }
 
@@ -172,7 +186,7 @@ public class EtudiantController {
         } catch (CompetenceDejaExistanteException e) {
             return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("message", e.getMessage()));
         } catch (Exception e) {
-            return ResponseEntity.badRequest().body(Map.of("message", e.getMessage()));
+            return ErreursApi.reponse(e, "L'opération n'a pas pu aboutir.");
         }
     }
 
@@ -189,7 +203,7 @@ public class EtudiantController {
         } catch (EntityNotFoundException e) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("message", e.getMessage()));
         } catch (Exception e) {
-            return ResponseEntity.badRequest().body(Map.of("message", e.getMessage()));
+            return ErreursApi.reponse(e, "L'opération n'a pas pu aboutir.");
         }
     }
 
@@ -205,7 +219,7 @@ public class EtudiantController {
         } catch (EntityNotFoundException e) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("message", e.getMessage()));
         } catch (Exception e) {
-            return ResponseEntity.badRequest().body(Map.of("message", e.getMessage()));
+            return ErreursApi.reponse(e, "L'opération n'a pas pu aboutir.");
         }
     }
 
@@ -276,7 +290,7 @@ public class EtudiantController {
         } catch (CompetenceDejaExistanteException e) {
             return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("message", e.getMessage()));
         } catch (Exception e) {
-            return ResponseEntity.badRequest().body(Map.of("message", e.getMessage()));
+            return ErreursApi.reponse(e, "L'opération n'a pas pu aboutir.");
         }
     }
 
@@ -378,7 +392,7 @@ public class EtudiantController {
         } catch (EntityNotFoundException e) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("message", e.getMessage()));
         } catch (Exception e) {
-            return ResponseEntity.badRequest().body(Map.of("message", e.getMessage()));
+            return ErreursApi.reponse(e, "L'opération n'a pas pu aboutir.");
         }
     }
 
@@ -427,7 +441,7 @@ public class EtudiantController {
         } catch (EntityNotFoundException e) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("message", e.getMessage()));
         } catch (Exception e) {
-            return ResponseEntity.badRequest().body(Map.of("message", e.getMessage()));
+            return ErreursApi.reponse(e, "L'opération n'a pas pu aboutir.");
         }
     }
 
@@ -479,7 +493,7 @@ public class EtudiantController {
         } catch (EntityNotFoundException e) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("message", e.getMessage()));
         } catch (Exception e) {
-            return ResponseEntity.badRequest().body(Map.of("message", e.getMessage()));
+            return ErreursApi.reponse(e, "L'opération n'a pas pu aboutir.");
         }
     }
 
@@ -569,7 +583,7 @@ public class EtudiantController {
         } catch (EntityNotFoundException e) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("message", e.getMessage()));
         } catch (Exception e) {
-            return ResponseEntity.badRequest().body(Map.of("message", "Erreur lors du calcul des recommandations : " + e.getMessage()));
+            return ErreursApi.reponse(e, "Les recommandations sont indisponibles pour le moment.");
         }
     }
 
@@ -582,12 +596,12 @@ public class EtudiantController {
             @PathVariable Long offreId
     ) {
         try {
-            com.gi3.matchingcv.dto.MatchingDetailDto detail = matchingService.calculerScore(id, offreId);
+            com.gi3.matchingcv.dto.MatchingDetailDto detail = matchingService.calculerScore(id, offreId).pourCandidat();
             return ResponseEntity.ok(detail);
         } catch (EntityNotFoundException e) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("message", e.getMessage()));
         } catch (Exception e) {
-            return ResponseEntity.badRequest().body(Map.of("message", "Erreur lors du calcul du score : " + e.getMessage()));
+            return ErreursApi.reponse(e, "Le score est indisponible pour le moment.");
         }
     }
 }

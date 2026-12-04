@@ -37,6 +37,18 @@ public class CandidatureServiceImpl implements CandidatureService {
     private final ProjetRepository      projetRepository;
     private final ExperienceProfessionnelleRepository experienceRepository;
     private final org.springframework.context.ApplicationEventPublisher eventPublisher;
+    private SuiviCandidatureService suivi;
+    private CandidatureCvService cvs;
+
+    @Autowired(required = false)
+    public void setSuivi(SuiviCandidatureService suivi) { this.suivi = suivi; }
+
+    @Autowired(required = false)
+    public void setCvs(CandidatureCvService cvs) { this.cvs = cvs; }
+
+    private void tracer(Candidature c, StatutCandidature statut, String acteur, String commentaire) {
+        if (suivi != null) suivi.enregistrer(c, statut, acteur, commentaire);
+    }
 
     public CandidatureServiceImpl(CandidatureRepository candidatureRepository,
                                   EtudiantRepository etudiantRepository,
@@ -78,6 +90,21 @@ public class CandidatureServiceImpl implements CandidatureService {
     @Override
     @Transactional
     public CandidatureDto postuler(Long etudiantId, Long offreId) {
+        return postuler(etudiantId, offreId, null);
+    }
+
+    @Override
+    @Transactional
+    public CandidatureDto postuler(Long etudiantId, Long offreId, String message) {
+        return postuler(etudiantId, offreId, message, null);
+    }
+
+    @Override
+    @Transactional
+    public CandidatureDto postuler(Long etudiantId, Long offreId, String message, String cv) {
+        if (message != null && message.strip().length() > 2000) {
+            throw new IllegalArgumentException("Le message ne peut pas dépasser 2000 caractères.");
+        }
         Etudiant etudiant = etudiantRepository.findById(etudiantId)
                 .orElseThrow(() -> new EntityNotFoundException("Étudiant introuvable : " + etudiantId));
 
@@ -108,6 +135,8 @@ public class CandidatureServiceImpl implements CandidatureService {
                     : "Vous avez déjà postulé à cette offre.");
         }
 
+        String choixCv = cvs != null ? cvs.verifierChoix(etudiantId, cv) : null;
+
         // Snapshoter le score calculé au moment de la candidature (peut être null si indisponible)
         Double score = null;
         try {
@@ -124,8 +153,11 @@ public class CandidatureServiceImpl implements CandidatureService {
         cand.setOffre(offre);
         cand.setScore(score);
         cand.setStatut(StatutCandidature.ENVOYEE);
+        if (message != null && !message.isBlank()) cand.setMessage(message.strip());
 
         Candidature saved = candidatureRepository.save(cand);
+        if (cvs != null) cvs.copier(saved, choixCv);
+        tracer(saved, StatutCandidature.ENVOYEE, SuiviCandidatureService.CANDIDAT, null);
 
         if (eventPublisher != null) {
             eventPublisher.publishEvent(new com.gi3.matchingcv.event.CandidatureCreeeEvent(
@@ -140,7 +172,7 @@ public class CandidatureServiceImpl implements CandidatureService {
             ));
         }
 
-        return CandidatureDto.from(saved);
+        return CandidatureDto.from(saved).avecCv(choixCv);
     }
 
     // ──────────────────────────────────────────────────────────
@@ -154,7 +186,10 @@ public class CandidatureServiceImpl implements CandidatureService {
         }
         return candidatureRepository.findByEtudiantIdOrderByDateCandidatureDesc(etudiantId)
                 .stream()
-                .map(CandidatureDto::from)
+                .map(c -> {
+                    CandidatureDto dto = CandidatureDto.from(c);
+                    return cvs == null ? dto : cvs.lire(c.getId()).map(x -> dto.avecCv(x.getSource())).orElse(dto);
+                })
                 .toList();
     }
 
@@ -191,6 +226,13 @@ public class CandidatureServiceImpl implements CandidatureService {
             cand.setDateTraitement(LocalDateTime.now());
         }
         Candidature saved = candidatureRepository.save(cand);
+
+        if (actuel != nouveauStatut) {
+            boolean decision = nouveauStatut == StatutCandidature.ACCEPTEE || nouveauStatut == StatutCandidature.REFUSEE;
+            tracer(saved, nouveauStatut,
+                    nouveauStatut == StatutCandidature.RETIREE ? SuiviCandidatureService.CANDIDAT : SuiviCandidatureService.RECRUTEUR,
+                    decision ? saved.getMessageRecruteur() : null);
+        }
 
         if (eventPublisher != null && actuel != nouveauStatut) {
             eventPublisher.publishEvent(new com.gi3.matchingcv.event.CandidatureStatutChangeEvent(
@@ -292,6 +334,7 @@ public class CandidatureServiceImpl implements CandidatureService {
                 cand.setDateTraitement(LocalDateTime.now());
             }
             cand = candidatureRepository.save(cand);
+            tracer(cand, StatutCandidature.VUE, SuiviCandidatureService.RECRUTEUR, null);
             if (eventPublisher != null) {
                 eventPublisher.publishEvent(new com.gi3.matchingcv.event.CandidatureStatutChangeEvent(
                         cand.getId(),
@@ -369,7 +412,9 @@ public class CandidatureServiceImpl implements CandidatureService {
                 expsDto,
                 cand.getFavori() != null ? cand.getFavori() : false,
                 cand.getNoteInterne(),
-                cand.getMessage()
+                cand.getMessage(),
+                cand.getMessageRecruteur(),
+                cvs == null ? null : cvs.lire(cand.getId()).map(CandidatureCv::getSource).orElse(null)
         );
     }
 
@@ -420,7 +465,8 @@ public class CandidatureServiceImpl implements CandidatureService {
         }
 
         if (message != null && !message.isBlank()) {
-            cand.setMessage(message.trim());
+            if (message.strip().length() > 2000) throw new IllegalArgumentException("Le message ne peut pas dépasser 2000 caractères.");
+            cand.setMessageRecruteur(message.strip());
         }
 
         return changerStatut(candidatureId, nouveauStatut);
