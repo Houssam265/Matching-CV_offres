@@ -38,6 +38,19 @@ public interface CandidatureService {
      */
     CandidatureDto postuler(Long etudiantId, Long offreId);
 
+    /** Postuler avec un message de motivation facultatif (2000 caractères maximum). */
+    default CandidatureDto postuler(Long etudiantId, Long offreId, String message) {
+        return postuler(etudiantId, offreId);
+    }
+
+    /**
+     * Postuler avec un message et le CV choisi : IMPORTE (PDF déposé) ou GENERE (CV créé depuis le profil).
+     * Une copie du CV est conservée avec la candidature.
+     */
+    default CandidatureDto postuler(Long etudiantId, Long offreId, String message, String cv) {
+        return postuler(etudiantId, offreId, message);
+    }
+
     /**
      * Retourne toutes les candidatures d'un étudiant, triées par date décroissante.
      */

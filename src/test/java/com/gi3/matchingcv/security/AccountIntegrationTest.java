@@ -27,33 +27,12 @@ class AccountIntegrationTest {
     @Autowired RecruteurRepository recruiters;
     @Autowired OffreRepository offers;
     @Autowired CandidatureRepository applications;
-    @Autowired NotificationRepository interviewNotifications;
+    @Autowired NotificationRepository notificationsRepo;
     @MockBean JavaMailSender mail;
     @Autowired jakarta.persistence.EntityManager em;
     Etudiant student;
     @BeforeEach void setup(){student=new Etudiant();student.setEmail("integration@example.com");student.setNom("Test");student.setPrenom("Compte");student.setRole(Role.ETUDIANT);student.setMotDePasse(Passwords.hash("password-long-123"));student=students.saveAndFlush(student);}
     MockHttpSession login()throws Exception{return (MockHttpSession)mvc.perform(post("/api/auth/connexion").with(csrf()).contentType("application/json").content("{\"email\":\"integration@example.com\",\"motDePasse\":\"password-long-123\",\"role\":\"ETUDIANT\"}")).andExpect(status().isOk()).andReturn().getRequest().getSession(false);}
-    @Test void acceptedCandidateCanAttendScheduledInterview()throws Exception {
-        var recruiter=new Recruteur();recruiter.setRole(Role.RECRUTEUR);recruiter.setEmail("interview@example.com");recruiter.setMotDePasse(Passwords.hash("password-long-123"));recruiter=recruiters.saveAndFlush(recruiter);
-        var offer=new Offre();offer.setRecruteur(recruiter);offer.setTitre("Poste");offer=offers.saveAndFlush(offer);
-        var c=new Candidature();c.setEtudiant(student);c.setOffre(offer);c.setStatut(StatutCandidature.ACCEPTEE);c=applications.saveAndFlush(c);
-        var principal=org.springframework.security.authentication.UsernamePasswordAuthenticationToken.authenticated(new AccountPrincipal(recruiter.getId(),Role.RECRUTEUR,0),null,java.util.List.of(new org.springframework.security.core.authority.SimpleGrantedAuthority("ROLE_RECRUTEUR")));
-        String body="{\"startsAt\":\""+java.time.OffsetDateTime.now().plusDays(3)+"\",\"location\":\"https://example.com/meeting\",\"instructions\":\"Préparer votre CV\"}";
-        mvc.perform(put("/api/candidatures/"+c.getId()+"/entretien").with(authentication(principal)).with(csrf()).contentType("application/json").content(body)).andExpect(status().isOk());
-        assertEquals(StatutCandidature.ACCEPTEE,applications.findById(c.getId()).orElseThrow().getStatut());
-        long invitations=interviewNotifications.findAll().stream().filter(n->n.getType()==TypeNotification.ENTRETIEN_PLANIFIE).count();
-        assertEquals(1L,invitations);
-        var invitation=interviewNotifications.findAll().stream().filter(n->n.getType()==TypeNotification.ENTRETIEN_PLANIFIE).findFirst().orElseThrow();
-        assertEquals(student.getId(),invitation.getDestinataire().getId());
-        assertEquals("/mes-entretiens.html#candidature-"+c.getId(),invitation.getLien());
-        mvc.perform(put("/api/candidatures/"+c.getId()+"/entretien").with(authentication(principal)).with(csrf()).contentType("application/json").content(body)).andExpect(status().isOk());
-        assertEquals(1L,interviewNotifications.findAll().stream().filter(n->n.getType()==TypeNotification.ENTRETIEN_PLANIFIE).count());
-        mvc.perform(put("/api/candidatures/"+c.getId()+"/entretien").with(authentication(principal)).with(csrf()).contentType("application/json").content(body.replace("Préparer votre CV","Préparer un portfolio"))).andExpect(status().isOk());
-        assertEquals(1L,interviewNotifications.findAll().stream().filter(n->n.getType()==TypeNotification.ENTRETIEN_MODIFIE).count());
-        mvc.perform(get("/api/candidatures/"+c.getId()+"/entretien").session(login())).andExpect(status().isOk()).andExpect(jsonPath("$.location").value("https://example.com/meeting"));
-        c.setStatut(StatutCandidature.REFUSEE);applications.saveAndFlush(c);
-        mvc.perform(put("/api/candidatures/"+c.getId()+"/entretien").with(authentication(principal)).with(csrf()).contentType("application/json").content(body)).andExpect(status().isConflict());
-    }
     @Test void cvIsPrivateAndCanBeDeleted()throws Exception {
         var session=login();var pdf=new MockMultipartFile("file","cv.pdf","application/pdf","%PDF-1.7 test".getBytes());
         mvc.perform(multipart("/api/account/cv").file(pdf).session(session).with(csrf())).andExpect(status().isOk());
@@ -66,12 +45,14 @@ class AccountIntegrationTest {
         var session=login();
         mvc.perform(post("/api/auth/password-reset/request").with(csrf()).contentType("application/json").content("{\"email\":\"integration@example.com\"}")).andExpect(status().isOk());
         var capture=org.mockito.ArgumentCaptor.forClass(SimpleMailMessage.class);verify(mail).send(capture.capture());
-        String token=capture.getValue().getText().split("#token=")[1].split("&")[0];
-        String body="{\"token\":\""+token+"\",\"motDePasse\":\"changed-long-123\"}";
-        mvc.perform(post("/api/auth/password-reset/confirm").with(csrf()).contentType("application/json").content(body)).andExpect(status().isOk());
+        String code=capture.getValue().getSubject().substring(0,6);
+        assertTrue(code.matches("\\d{6}") && capture.getValue().getText().contains(code));
+        String body="{\"email\":\"integration@example.com\",\"code\":\""+code+"\",\"motDePasse\":\"changed-long-123\"}";
+        mvc.perform(post("/api/auth/password-reset/confirm-code").with(csrf()).contentType("application/json").content(body)).andExpect(status().isOk());
         assertTrue(Passwords.matches("changed-long-123",students.findById(student.getId()).orElseThrow().getMotDePasse()));
         mvc.perform(get("/api/account").session(session)).andExpect(status().isForbidden());
-        mvc.perform(post("/api/auth/password-reset/confirm").with(csrf()).contentType("application/json").content(body)).andExpect(status().isBadRequest());
+        // Le code ne sert qu'une fois.
+        mvc.perform(post("/api/auth/password-reset/confirm-code").with(csrf()).contentType("application/json").content(body)).andExpect(status().isBadRequest());
     }
     @Test void candidateWithdrawsOnlyOwnApplication()throws Exception {
         var recruiter=new Recruteur();recruiter.setRole(Role.RECRUTEUR);recruiter.setEmail("recruit@example.com");recruiter.setMotDePasse(Passwords.hash("password-long-123"));recruiter=recruiters.saveAndFlush(recruiter);
@@ -91,9 +72,90 @@ class AccountIntegrationTest {
         var c=new Candidature();c.setEtudiant(student);c.setOffre(offer);c.setStatut(StatutCandidature.ENVOYEE);c=applications.saveAndFlush(c);
         try {
             var session=(MockHttpSession)mvc.perform(post("/api/auth/connexion").with(csrf()).contentType("application/json").content("{\"email\":\"ownership@example.com\",\"motDePasse\":\"password-long-123\",\"role\":\"RECRUTEUR\"}")).andExpect(status().isOk()).andReturn().getRequest().getSession(false);
-            mvc.perform(get("/api/candidatures/"+c.getId()+"/entretien").session(session)).andExpect(status().isOk());
-            mvc.perform(get("/api/candidatures/"+c.getId()+"/entretien").session(session).param("recruteurId","999999")).andExpect(status().isForbidden());
+            mvc.perform(get("/api/candidatures/"+c.getId()+"/cv").session(session)).andExpect(status().isOk());
+            mvc.perform(get("/api/candidatures/"+c.getId()+"/cv").session(session).param("recruteurId","999999")).andExpect(status().isForbidden());
         } finally {applications.deleteById(c.getId());offers.deleteById(offer.getId());recruiters.deleteById(recruiter.getId());students.deleteById(student.getId());}
+    }
+    @Test void publicConfigAndHtmlNotFoundPage()throws Exception {
+        // Sans .env (tests) : ni Google, ni GitHub, ni Turnstile.
+        mvc.perform(get("/api/auth/config")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.google").value(false)).andExpect(jsonPath("$.github").value(false))
+                .andExpect(jsonPath("$.turnstileSiteKey").doesNotExist());
+        mvc.perform(get("/oauth2/authorization/google")).andExpect(status().isNotFound());
+        mvc.perform(get("/page-qui-n-existe-pas.html")).andExpect(status().isNotFound())
+                .andExpect(content().contentTypeCompatibleWith("text/html"))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Page introuvable")));
+    }
+    @Autowired CompetenceRepository competencesRepo;
+    @Autowired OffreCompetenceRepository offerSkills;
+    @Autowired CandidatureCvRepository cvCopies;
+    @Autowired CandidatureEvenementRepository events;
+    @Autowired MessageRepository messagesRepo;
+    @Autowired ConversationPreferenceRepository convPrefs;
+    @Autowired SignalementRepository reports;
+    @Test void candidateAppliesWithMessageToOfferContainingPendingSkill()throws Exception {
+        // Cas réel : offre avec une compétence en attente de validation, date limite, message au recruteur.
+        org.springframework.test.context.transaction.TestTransaction.end();
+        setup();
+        var recruiter=new Recruteur();recruiter.setRole(Role.RECRUTEUR);recruiter.setEmail("apply-msg@example.com");recruiter.setNomEntreprise("OCP");recruiter.setMotDePasse(Passwords.hash("password-long-123"));recruiter=recruiters.saveAndFlush(recruiter);
+        var skill=new Competence();skill.setNom("JavaTestApply");skill.setStatut(StatutCompetence.VALIDEE);skill=competencesRepo.saveAndFlush(skill);
+        var pending=new Competence();pending.setNom("gestionstock-test");pending.setStatut(StatutCompetence.EN_ATTENTE);pending.setProposeePar(recruiter);pending=competencesRepo.saveAndFlush(pending);
+        var offer=new Offre();offer.setRecruteur(recruiter);offer.setTitre("dev java");offer.setDomaine("Informatique");offer.setLocalisation("Rabat");offer.setTypeContrat(TypeContrat.STAGE);offer.setDateLimite(java.time.LocalDateTime.now().plusDays(7));offer=offers.saveAndFlush(offer);
+        for (var pair : java.util.List.of(java.util.Map.entry(skill, TypeExigence.REQUISE), java.util.Map.entry(pending, TypeExigence.REQUISE))) {
+            var oc=new OffreCompetence();oc.setOffre(offer);oc.setCompetence(pair.getKey());oc.setTypeExigence(pair.getValue());offerSkills.saveAndFlush(oc);
+        }
+        Long candidatureId=null;
+        try {
+            var session=login();
+            var res=mvc.perform(post("/api/candidatures").session(session).with(csrf())
+                    .param("etudiantId",student.getId().toString()).param("offreId",offer.getId().toString())
+                    .contentType("application/json").content("{\"message\":\"Bonjour, je suis motivée et disponible dès février.\"}"))
+                    .andReturn().getResponse();
+            assertEquals(201,res.getStatus(),res.getContentAsString());
+            var saved=applications.findByEtudiantIdAndOffreId(student.getId(),offer.getId()).orElseThrow();
+            candidatureId=saved.getId();
+            assertEquals("Bonjour, je suis motivée et disponible dès février.",saved.getMessage());
+
+            // Copie du CV envoyé (généré depuis le profil), consultable par le candidat
+            assertEquals("GENERE",cvCopies.findById(candidatureId).orElseThrow().getSource());
+            mvc.perform(get("/api/candidatures/"+candidatureId+"/cv-envoye").session(session)).andExpect(status().isOk())
+                    .andExpect(content().contentType("application/pdf"));
+
+            // Le recruteur ouvre la candidature (VUE) puis l'accepte avec un message
+            var rec=(MockHttpSession)mvc.perform(post("/api/auth/connexion").with(csrf()).contentType("application/json").content("{\"email\":\"apply-msg@example.com\",\"motDePasse\":\"password-long-123\",\"role\":\"RECRUTEUR\"}")).andExpect(status().isOk()).andReturn().getRequest().getSession(false);
+            String rid=recruiter.getId().toString();
+            mvc.perform(get("/api/candidatures/"+candidatureId+"/detail").session(rec).param("recruteurId",rid)).andExpect(status().isOk());
+            mvc.perform(get("/api/candidatures/"+candidatureId+"/cv-envoye").session(rec)).andExpect(status().isOk());
+            mvc.perform(patch("/api/candidatures/"+candidatureId+"/statut").session(rec).with(csrf()).param("recruteurId",rid)
+                    .contentType("application/json").content("{\"statut\":\"ACCEPTEE\",\"message\":\"Bienvenue dans l'équipe !\"}")).andExpect(status().isOk());
+            // La lettre du candidat n'est pas écrasée par le message du recruteur
+            assertEquals("Bonjour, je suis motivée et disponible dès février.",applications.findById(candidatureId).orElseThrow().getMessage());
+
+            // Historique daté visible par le candidat, avec le commentaire de la décision
+            mvc.perform(get("/api/candidatures/"+candidatureId+"/historique").session(session)).andExpect(status().isOk())
+                    .andExpect(jsonPath("$[0].statut").value("ENVOYEE"))
+                    .andExpect(jsonPath("$[1].statut").value("VUE"))
+                    .andExpect(jsonPath("$[2].statut").value("ACCEPTEE"))
+                    .andExpect(jsonPath("$[2].commentaire").value("Bienvenue dans l'équipe !"));
+
+            // Messagerie : le recruteur écrit, le candidat bloque puis signale
+            mvc.perform(post("/api/messages/conversations/"+candidatureId).session(rec).with(csrf()).contentType("application/json").content("{\"contenu\":\"Pouvons-nous échanger ?\"}")).andExpect(status().isCreated());
+            mvc.perform(patch("/api/messages/conversations/"+candidatureId+"/reglages").session(session).with(csrf()).contentType("application/json").content("{\"bloquee\":true,\"epinglee\":true}"))
+                    .andExpect(status().isOk()).andExpect(jsonPath("$.bloquee").value(true)).andExpect(jsonPath("$.peutEcrire").value(false));
+            mvc.perform(post("/api/messages/conversations/"+candidatureId).session(rec).with(csrf()).contentType("application/json").content("{\"contenu\":\"Encore moi\"}")).andExpect(status().isConflict());
+            mvc.perform(post("/api/messages/conversations/"+candidatureId+"/signalement").session(session).with(csrf()).contentType("application/json").content("{\"motif\":\"SPAM\",\"details\":\"Messages répétés\"}")).andExpect(status().isOk());
+            assertEquals(1,reports.countByTraiteFalse());
+        } finally {
+            if(candidatureId!=null){
+                final Long cid=candidatureId;
+                reports.deleteAll();convPrefs.deleteAll();
+                messagesRepo.deleteAll(messagesRepo.findByCandidatureIdOrderByDateEnvoiAsc(cid));
+                events.deleteAll(events.findByCandidatureIdOrderByDateEvenementAscIdAsc(cid));
+                cvCopies.deleteById(cid);
+                notificationsRepo.deleteAll(notificationsRepo.findAll().stream().filter(n->n.getCandidature()!=null).toList());applications.deleteById(cid);}
+            offerSkills.deleteAll(offerSkills.findAll().stream().filter(oc->oc.getOffre()!=null).toList());
+            offers.deleteById(offer.getId());competencesRepo.deleteById(pending.getId());competencesRepo.deleteById(skill.getId());recruiters.deleteById(recruiter.getId());students.deleteById(student.getId());
+        }
     }
     org.springframework.security.authentication.UsernamePasswordAuthenticationToken asRecruiter(Recruteur r){
         return org.springframework.security.authentication.UsernamePasswordAuthenticationToken.authenticated(new AccountPrincipal(r.getId(),Role.RECRUTEUR,0),null,java.util.List.of(new org.springframework.security.core.authority.SimpleGrantedAuthority("ROLE_RECRUTEUR")));
@@ -135,7 +197,7 @@ class AccountIntegrationTest {
             .andExpect(jsonPath("$.nom").value("Test")).andExpect(jsonPath("$.email").doesNotExist());
         mvc.perform(get("/api/candidatures/"+c.getId()+"/cv").with(authentication(asRecruiter(other)))).andExpect(status().isForbidden());
         mvc.perform(get("/api/account/cv-data").session(session)).andExpect(status().isOk()).andExpect(jsonPath("$.email").value("integration@example.com"));
-        assertEquals(1L,interviewNotifications.findAll().stream().filter(n->n.getType()==TypeNotification.NOUVEAU_MESSAGE&&n.getDestinataire().getId().equals(student.getId())).count());
+        assertEquals(1L,notificationsRepo.findAll().stream().filter(n->n.getType()==TypeNotification.NOUVEAU_MESSAGE&&n.getDestinataire().getId().equals(student.getId())).count());
     }
     @Test void accountIsTemporarilyLockedAfterRepeatedFailures()throws Exception {
         var other=new Etudiant();other.setEmail("lockout@example.com");other.setNom("Lock");other.setPrenom("Out");other.setRole(Role.ETUDIANT);other.setMotDePasse(Passwords.hash("password-long-123"));students.saveAndFlush(other);
@@ -181,4 +243,4 @@ class AccountIntegrationTest {
         assertTrue(new String(pdf,0,5,java.nio.charset.StandardCharsets.US_ASCII).equals("%PDF-"));
         try(var doc=org.apache.pdfbox.Loader.loadPDF(pdf)){return new org.apache.pdfbox.text.PDFTextStripper().getText(doc);}
     }
-}
+    }

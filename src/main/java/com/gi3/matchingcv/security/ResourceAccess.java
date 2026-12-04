@@ -40,7 +40,8 @@ public class ResourceAccess {
             if (path.startsWith("/api/competences")) return get || (method.equals("POST") && path.equals("/api/competences/proposer"));
             if (path.equals("/api/candidatures")) return method.equals("POST") && p.role()==Role.ETUDIANT && ownParameter(r,"etudiantId",p.id(),true);
             if (path.startsWith("/api/candidatures/")) return applications.findById(Long.parseLong(parts[3])).map(c -> {
-                if (p.role()==Role.ETUDIANT) return c.getEtudiant().getId().equals(p.id()) && ((get && path.endsWith("/entretien")) || path.endsWith("/retirer"));
+                if (p.role()==Role.ETUDIANT) return c.getEtudiant().getId().equals(p.id())
+                        && (path.endsWith("/retirer") || (get && (path.endsWith("/historique") || path.endsWith("/cv-envoye"))));
                 return p.role()==Role.RECRUTEUR && c.getOffre().getRecruteur().getId().equals(p.id())
                         && ownParameter(r,"recruteurId",p.id(),false);
             }).orElse(false);

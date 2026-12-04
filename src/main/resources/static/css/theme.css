@@ -547,3 +547,155 @@
 :root .account-settings .set-row > div { min-width: 0; }
 @media (max-width: 640px) { :root .account-settings .set-row { flex-direction: column; align-items: flex-start; } }
 :root .account-settings :is(.btn-plain, .btn-danger-outline, .set-btn-primary) { font-size: .88rem; white-space: nowrap; }
+:root .account-settings a.btn-plain { display: inline-flex; align-items: center; text-decoration: none; }
+:root .account-settings a.btn-plain:hover, :root .account-settings button.btn-plain:hover:not(:disabled) { background: var(--ui-surface-muted, #f3f7f4); }
+:root .account-settings label[hidden] { display: none; }
+.code-step:empty { display: none; }
+.code-form { display: grid; gap: .55rem; max-width: 360px; margin-top: .6rem; }
+.code-row { display: flex; gap: .5rem; }
+.code-input { flex: 1; min-width: 0; height: 44px; padding: 0 .9rem; border: 1px solid var(--ui-border-strong, #c7d5cb); border-radius: 10px;
+    font: inherit; font-size: 1.25rem; font-weight: 600; letter-spacing: .35em; text-align: center; font-variant-numeric: tabular-nums; }
+.code-input:focus { outline: none; border-color: var(--ui-primary, #22744b); box-shadow: 0 0 0 3px var(--ui-primary-soft, #e7f1ea); }
+.code-submit { padding: 0 1.1rem; border-radius: 10px; border: 1px solid var(--ui-primary, #22744b); background: var(--ui-primary, #22744b); color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+.code-submit:disabled { opacity: .6; cursor: wait; }
+.code-status { margin: 0; font-size: .85rem; color: var(--ui-muted, #5c7064); }
+.code-status.is-error { color: #b42318; }
+.code-status.is-ok { color: var(--ui-primary, #22744b); }
+.code-actions { display: flex; gap: 1rem; flex-wrap: wrap; }
+.code-link { border: 0; background: none; padding: 0; color: var(--ui-primary, #22744b); font: inherit; font-size: .85rem; font-weight: 600; cursor: pointer; text-decoration: underline; }
+.code-link:disabled { opacity: .5; cursor: default; }
+
+/* =====================================================================
+   Tableau de bord étudiant — « Mon parcours en un regard » (compact)
+   ===================================================================== */
+:root .dash-summary .ps-body { display: grid; gap: 1.1rem; padding: 1.25rem 1.5rem 1.5rem; }
+:root .ps-head { display: flex; align-items: center; justify-content: space-between; gap: .75rem; margin-bottom: .75rem; }
+:root .ps-head h3 { margin: 0; font-size: .95rem; font-weight: 700; color: var(--ui-text); display: flex; align-items: center; gap: .5rem; }
+:root .ps-count {
+    min-width: 22px; height: 22px; padding: 0 .4rem; box-sizing: border-box; border-radius: 999px;
+    display: inline-flex; align-items: center; justify-content: center;
+    background: var(--ui-primary-soft); color: var(--ui-primary); font-size: .75rem; font-weight: 700;
+}
+:root .ps-legend { display: inline-flex; align-items: center; gap: .35rem; font-size: .78rem; color: var(--ui-muted); }
+:root .ps-legend .ps-dot + .ps-dot, :root .ps-legend .ps-dot-pending { margin-left: .5rem; }
+:root .ps-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ui-primary); display: inline-block; flex-shrink: 0; }
+:root .ps-dot-pending { background: #d98e04; }
+:root .ps-link { font-size: .84rem; font-weight: 600; color: var(--ui-primary); text-decoration: none; }
+:root .ps-link:hover { text-decoration: underline; }
+
+:root .ps-skills, :root .ps-col {
+    border: 1px solid var(--ui-border); border-radius: var(--ui-radius); background: var(--ui-surface); padding: 1rem 1.15rem;
+}
+:root .ps-groups { display: grid; gap: .55rem; }
+:root .ps-group { display: grid; grid-template-columns: 140px minmax(0, 1fr); gap: .75rem; align-items: baseline; padding: .45rem 0; border-top: 1px solid var(--ui-border); }
+:root .ps-group:first-child { border-top: 0; padding-top: 0; }
+:root .ps-group-name { font-size: .74rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--ui-muted); }
+:root .ps-chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: .4rem; }
+:root .ps-chip {
+    display: inline-flex; align-items: center; gap: .4rem; padding: .28rem .65rem; border-radius: 999px;
+    background: var(--ui-surface-2); border: 1px solid var(--ui-border); font-size: .84rem; font-weight: 500; color: var(--ui-text); cursor: default;
+}
+:root .ps-chip b { font-size: .7rem; font-weight: 700; color: var(--ui-primary); background: var(--ui-primary-soft); border-radius: 999px; padding: 0 .35rem; line-height: 1.5; }
+:root .ps-chip.is-pending { background: #fffaf0; border-color: #f3dfb4; }
+
+:root .ps-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.1rem; }
+:root .ps-list { list-style: none; margin: 0; padding: 0; }
+:root .ps-item { padding: .75rem 0; border-top: 1px solid var(--ui-border); }
+:root .ps-item:first-child { border-top: 0; padding-top: 0; }
+:root .ps-item-top { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
+:root .ps-item-top strong { font-size: .92rem; color: var(--ui-text); font-weight: 600; }
+:root .ps-live { font-size: .7rem; font-weight: 700; color: var(--ui-primary); background: var(--ui-primary-soft); border-radius: 999px; padding: .1rem .5rem; white-space: nowrap; }
+:root .ps-meta { margin: .15rem 0 0; font-size: .82rem; color: var(--ui-muted); }
+:root .ps-desc {
+    margin: .2rem 0 0; font-size: .82rem; color: var(--ui-muted); line-height: 1.45;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+:root .ps-tags { display: flex; flex-wrap: wrap; gap: .3rem; margin-top: .5rem; }
+:root .ps-tag { font-size: .74rem; padding: .12rem .5rem; border-radius: 6px; background: var(--ui-primary-soft); color: var(--ui-primary); font-weight: 600; }
+:root .ps-tag-more { background: var(--ui-surface-2); color: var(--ui-muted); }
+:root .ps-note { font-size: .76rem; color: var(--ui-muted); font-style: italic; }
+:root .ps-empty { font-size: .86rem; color: var(--ui-muted); margin: 0; list-style: none; }
+:root .ps-empty a { color: var(--ui-primary); font-weight: 600; }
+:root .ps-more-row { list-style: none; padding-top: .5rem; }
+:root .ps-more {
+    margin-top: .35rem; padding: .35rem .8rem; border-radius: 8px; border: 1px solid var(--ui-border-strong);
+    background: var(--ui-surface); color: var(--ui-primary); font: inherit; font-size: .82rem; font-weight: 600; cursor: pointer; justify-self: start;
+}
+:root .ps-more:hover { background: var(--ui-surface-2); }
+
+@media (max-width: 860px) {
+    :root .ps-grid { grid-template-columns: 1fr; }
+    :root .ps-group { grid-template-columns: 1fr; gap: .35rem; }
+    :root .dash-summary .ps-body { padding: 1rem; }
+}
+
+/* Détail d'une offre (recruteur) : les blocs de compétences passent à la ligne et restent dans leur colonne. */
+:root body.has-sidebar .recruit-detail-competences { grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); align-items: start; }
+:root body.has-sidebar .recruit-detail-competences .recruit-comp-box { min-width: 0; }
+:root body.has-sidebar .recruit-detail-competences .recruit-tag { white-space: normal; min-width: 0; overflow-wrap: anywhere; }
+:root body.has-sidebar .recruit-detail-competences .recruit-tag-row .recruit-badge { white-space: nowrap; flex-shrink: 0; }
+:root body.has-sidebar .recruit-detail-competences .recruit-warning { white-space: normal; }
+
+/* Page candidats d'une offre : note privée repliable + confirmation après décision */
+:root details.note-interne-box { margin-top: .75rem; border: 1px dashed var(--ui-border-strong); border-radius: 8px; padding: .5rem .8rem; background: var(--ui-surface-2); }
+:root details.note-interne-box summary { cursor: pointer; font-size: .82rem; font-weight: 600; color: var(--ui-muted); list-style: none; }
+:root details.note-interne-box summary::-webkit-details-marker { display: none; }
+:root details.note-interne-box summary::before { content: "✎ "; }
+:root details.note-interne-box[open] summary { margin-bottom: .5rem; }
+:root details.note-interne-box textarea {
+    width: 100%; box-sizing: border-box; font: inherit; font-size: .86rem; padding: .5rem .6rem; resize: vertical;
+    border: 1px solid var(--ui-border-strong); border-radius: 6px; background: var(--ui-surface); margin-bottom: .45rem;
+}
+:root details.note-interne-box .recruit-btn { font-size: .8rem; padding: .3rem .7rem; }
+.recruit-toast {
+    position: fixed; right: 1.5rem; bottom: 1.5rem; z-index: 2000; max-width: min(420px, calc(100vw - 32px));
+    background: var(--ui-primary); color: #fff; padding: .85rem 1.1rem; border-radius: 10px; font-weight: 600; font-size: .9rem;
+    box-shadow: 0 12px 32px rgba(10, 30, 20, .25); opacity: 0; transform: translateY(10px); transition: opacity .2s, transform .2s; pointer-events: none;
+}
+.recruit-toast.show { opacity: 1; transform: none; }
+
+/* Admin — page « Mon compte » */
+:root .admin-account-page { max-width: 860px; }
+:root .admin-account-head { display: flex; align-items: center; gap: .9rem; margin-bottom: 1.1rem; padding-bottom: 1rem; border-bottom: 1px solid var(--ui-border); }
+:root .admin-account-photo { width: 64px; height: 64px; border-radius: 50%; display: inline-block; border: 1px solid var(--ui-border); overflow: hidden; cursor: pointer; }
+:root .admin-account-head strong { display: block; font-size: 1.05rem; color: var(--ui-text); }
+:root .admin-account-head span:not(.admin-account-photo) { font-size: .85rem; color: var(--ui-muted); }
+
+/* Paramètres : préférences d'emails */
+:root .account-settings .set-row-stack { align-items: flex-start; }
+:root .account-settings .set-checks { display: grid; gap: .45rem; margin: .6rem 0 .2rem; }
+:root .account-settings label.set-check { display: flex; flex-direction: row; align-items: flex-start; font-weight: 400; gap: .55rem; font-size: .88rem; cursor: pointer; }
+:root .account-settings .set-check input { margin-top: .2rem; accent-color: var(--ui-primary, #22744b); width: 16px; height: 16px; }
+:root .account-settings .set-row .set-note { margin: .4rem 0 0; font-size: .8rem; color: #8a5a00; }
+
+/* Toutes les fenêtres de dialogue restent centrées (la remise à zéro des marges de style.css annulait le centrage natif). */
+:root dialog[open] { margin: auto; max-height: calc(100vh - 32px); overflow: auto; }
+.visually-hidden { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* Barre de filtres commune (listes des espaces connectés) */
+.filter-bar { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin: 0 0 1rem; }
+.filter-bar select, .filter-bar input[type="search"] { height: 38px; padding: 0 .75rem; border: 1px solid var(--ui-border-strong, #c7d5cb); border-radius: 999px; background: var(--ui-surface, #fff); color: var(--ui-text, #1d3326); font: inherit; font-size: .86rem; max-width: 100%; }
+.filter-bar select { padding-right: 2rem; cursor: pointer; }
+.filter-bar input[type="search"] { border-radius: 10px; min-width: min(260px, 100%); }
+.filter-bar select:focus, .filter-bar input[type="search"]:focus { outline: none; border-color: var(--ui-primary, #22744b); box-shadow: 0 0 0 3px var(--ui-primary-soft, #e7f1ea); }
+.filter-bar .filter-select { display: inline-flex; }
+.filter-bar .filter-grow { flex: 1 1 220px; }
+.filter-bar .filter-grow input { width: 100%; }
+.filter-reset { border: 0; background: none; color: var(--ui-primary, #22744b); font: inherit; font-size: .84rem; font-weight: 600; cursor: pointer; text-decoration: underline; padding: .3rem; }
+.filter-count { margin-left: auto; font-size: .84rem; color: var(--ui-muted, #5c7064); }
+.filter-bar .filter-select { min-width: 0; max-width: 100%; }
+/* Les éléments positionnés d'un tableau défilant (infobulles, textes pour lecteurs d'écran) restent dans son cadre. */
+.table-responsive { position: relative; }
+@media (max-width: 640px) {
+    .filter-bar select, .filter-bar .filter-select { flex: 1 1 100%; }
+    /* Un intitulé d'option long ne doit pas élargir la page. */
+    .filter-bar .filter-select select { width: 100%; min-width: 0; text-overflow: ellipsis; }
+    .filter-count { margin-left: 0; }
+}
+
+/* Bandeau de bienvenue (inscription Google / GitHub) */
+.welcome-banner { display: flex; gap: .75rem; align-items: flex-start; padding: .9rem 1.1rem; margin: 0 0 1.2rem; border-radius: 12px; background: var(--ui-primary-soft, #e7f1ea); border: 1px solid #bfdcc9; color: var(--ui-text, #1d3326); font-size: .9rem; line-height: 1.5; }
+.welcome-banner strong { white-space: nowrap; color: var(--ui-primary, #22744b); }
+.welcome-banner span { flex: 1; }
+.welcome-banner button { border: 0; background: none; font-size: 1.3rem; line-height: 1; cursor: pointer; color: var(--ui-muted, #5c7064); }
+@media (max-width: 640px) { .welcome-banner { flex-wrap: wrap; } }

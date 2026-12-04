@@ -3,8 +3,7 @@
 <head>
  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
  <title>Mon compte — MatchingCV</title>
- <script src="/js/api-client.js"></script><script src="/js/session.js"></script>
- <script>MatchingCVSession.protect('ETUDIANT');</script>
+ <script src="/js/api-client.js"></script><script src="/js/session.js" data-protect="ETUDIANT"></script>
  <script src="/js/vendor/sockjs-1.6.1.min.js"></script><script src="/js/vendor/stomp-2.3.3.min.js"></script>
  <link rel="stylesheet" href="/css/style.css"><link rel="stylesheet" href="/css/interface.css">
  <link rel="stylesheet" href="/css/account.css"><link rel="stylesheet" href="/css/notifications.css">
@@ -13,7 +12,7 @@
  <link rel="stylesheet" href="/css/theme.css"><link rel="icon" href="/favicon.svg" type="image/svg+xml">
 </head>
 <body class="account-page">
- <script>try{document.body.classList.toggle('sidebar-pinned',localStorage.getItem('matchingcv_sidebar_pinned')!=='false');}catch(e){document.body.classList.add('sidebar-pinned');}document.body.classList.add('navigation-loading');</script>
+ <script src="/js/shell-boot.js"></script>
  <main class="account-main" id="main-content">
   <h1>Mon compte</h1>
   <p class="account-intro">Votre profil (formation, projets, expériences) alimente le matching et votre CV. Gardez-le à jour.</p>
@@ -57,7 +56,7 @@
             <div class="dsh">
                 <div class="dshl">
                     <div class="dsi ib"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></div>
-                    <span class="dst">Compétences mobilisées</span>
+                    <span class="dst">Compétences démontrées</span>
                     <span class="dscnt" id="cnt-c">0</span>
                 </div>
                 <svg class="dsarr" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
@@ -65,7 +64,7 @@
             <div class="dsbd">
                 <p style="font-size:.78rem;color:var(--text-light);margin-bottom:.75rem;line-height:1.5;display:flex;align-items:flex-start;gap:.4rem;">
                     <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="flex-shrink:0;margin-top:1px;color:var(--teal);"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
-                    <span>Collectées automatiquement depuis vos projets et expériences. Liez une compétence à un projet ou une expérience pour qu'elle apparaisse ici.</span>
+                    <span>Compétences <strong>utilisées</strong> dans vos projets et expériences, collectées automatiquement. Elles pèsent plus dans le matching que les compétences simplement <strong>déclarées</strong> dans <a href="/competences.html">Mes compétences</a>. Une compétence peut être approuvée au catalogue sans être démontrée : liez-la à un projet, une expérience ou une certification.</span>
                 </p>
                 <div class="ctags" id="dr-c"></div>
             </div>
@@ -133,6 +132,51 @@
         </div>
 
 
+        <!-- SECTION 4 : CERTIFICATIONS -->
+        <div class="ds open" id="ds-cert">
+            <div class="dsh">
+                <div class="dshl">
+                    <div class="dsi ib"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="9" r="6"/><path d="M8.5 14 7 22l5-3 5 3-1.5-8"/></svg></div>
+                    <span class="dst">Mes certifications</span>
+                    <span class="dscnt" id="cnt-cert">0</span>
+                </div>
+                <svg class="dsarr" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+            </div>
+            <div class="dsbd">
+                <p class="section-help">Une certification en cours de validité prouve les compétences associées : elle compte davantage qu’un projet dans le score, moins qu’une expérience professionnelle. Elle figure aussi sur votre CV.</p>
+                <div class="alert" id="al-cert" role="status"></div>
+                <div id="cert-list" class="cert-list"></div>
+                <button type="button" class="badd" id="btn-add-cert">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                    Ajouter une certification
+                </button>
+                <form class="addf" id="cert-form" novalidate>
+                    <div class="adft" id="cert-form-title">Nouvelle certification</div>
+                    <div class="fr2">
+                        <div class="fg" style="margin:0;"><label class="fl" for="cert-nom">Nom de la certification *</label><input type="text" id="cert-nom" name="nom" class="fi" maxlength="150" placeholder="ex. Oracle Certified Associate Java SE" autocomplete="off" required/></div>
+                        <div class="fg" style="margin:0;"><label class="fl" for="cert-org">Organisme *</label><input type="text" id="cert-org" name="organisme" class="fi" maxlength="150" placeholder="ex. Oracle, Coursera, ETS…" autocomplete="off" required/></div>
+                    </div>
+                    <div class="fr2" style="margin-top:.6rem;">
+                        <div class="fg" style="margin:0;"><label class="fl" for="cert-date">Date d&apos;obtention *</label><input type="date" id="cert-date" name="dateObtention" class="fi" required/></div>
+                        <div class="fg" style="margin:0;"><label class="fl" for="cert-exp">Date d&apos;expiration (si applicable)</label><input type="date" id="cert-exp" name="dateExpiration" class="fi"/></div>
+                    </div>
+                    <div class="fr2" style="margin-top:.6rem;">
+                        <div class="fg" style="margin:0;"><label class="fl" for="cert-id">Identifiant du certificat</label><input type="text" id="cert-id" name="identifiant" class="fi" maxlength="100" autocomplete="off"/></div>
+                        <div class="fg" style="margin:0;"><label class="fl" for="cert-url">Lien de vérification</label><input type="url" id="cert-url" name="urlVerification" class="fi" maxlength="500" placeholder="https://…"/></div>
+                    </div>
+                    <div class="fg" style="margin-top:.6rem;">
+                        <label class="fl" for="cert-skill-input">Compétences associées</label>
+                        <div class="schips" id="cert-skill-chips"></div>
+                        <div class="cert-skill-row"><input type="text" id="cert-skill-input" class="fi" list="cert-skill-options" placeholder="Rechercher une compétence du catalogue" autocomplete="off"/><button type="button" class="bcan" id="cert-skill-add">Ajouter</button></div>
+                        <datalist id="cert-skill-options"></datalist>
+                    </div>
+                    <div class="fg"><label class="fl" for="cert-proof">Justificatif (PDF, JPEG ou PNG, 5 Mo max.)</label><input type="file" id="cert-proof" name="justificatif" class="fi" accept="application/pdf,image/jpeg,image/png"/></div>
+                    <div style="display:flex;gap:.55rem;margin-top:.4rem;"><button type="submit" class="bsave">Enregistrer</button><button type="button" class="bcan" id="cert-cancel">Annuler</button></div>
+                </form>
+            </div>
+        </div>
+
+
         <section class="ds" id="ds-settings" aria-labelledby="settings-title">
             <div class="dsh"><div class="dshl"><span class="dst" id="settings-title">Paramètres du compte</span></div></div>
             <div class="dsbd"><div id="account-settings"></div></div>
@@ -143,6 +187,8 @@
  <script src="/js/notifications.js"></script>
  <script src="/js/experience.js" defer></script>
  <script src="/js/profile-photo.js" defer></script>
- <script src="/js/account-settings.js" defer></script>
+ <script src="/js/email-code.js" defer></script>
+<script src="/js/account-settings.js" defer></script>
+ <script src="/js/certifications.js" defer></script>
 </body>
 </html>

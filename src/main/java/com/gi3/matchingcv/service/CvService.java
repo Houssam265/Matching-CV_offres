@@ -22,6 +22,7 @@ public class CvService {
     private final ProjetRepository projets;
     private final ExperienceProfessionnelleRepository experiences;
     private final CandidatureRepository candidatures;
+    private CertificationRepository certifications;
 
     public CvService(EtudiantRepository etudiants, AccountProfileRepository profils, ProjetRepository projets,
                      ExperienceProfessionnelleRepository experiences, CandidatureRepository candidatures) {
@@ -30,6 +31,11 @@ public class CvService {
         this.projets = projets;
         this.experiences = experiences;
         this.candidatures = candidatures;
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setCertifications(CertificationRepository certifications) {
+        this.certifications = certifications;
     }
 
     /** CV de l'étudiant connecté, avec son email pour pouvoir le réutiliser ailleurs. */
@@ -47,6 +53,13 @@ public class CvService {
         if (r == null || !r.getId().equals(recruteurId))
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Cette candidature concerne une autre entreprise.");
         return construire(c.getEtudiant(), false);
+    }
+
+    /** CV tel qu'un recruteur le reçoit (sans email ni téléphone) : copie jointe à une candidature. */
+    public CvDto sansCoordonnees(Long etudiantId) {
+        Etudiant e = etudiants.findById(etudiantId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Étudiant introuvable."));
+        return construire(e, false);
     }
 
     private CvDto construire(Etudiant e, boolean inclureEmail) {
@@ -95,7 +108,10 @@ public class CvService {
                         noms(x.getCompetences()))).toList(),
                 listeProjets.stream().map(x -> new CvDto.Projet(x.getTitre(), x.getDescription(), noms(x.getCompetences()))).toList(),
                 lignes(p.getLangues()),
-                lignes(p.getInterets())
+                lignes(p.getInterets()),
+                certifications == null ? List.of() : certifications.findByEtudiantIdOrderByDateObtentionDesc(e.getId()).stream()
+                        .map(x -> new CvDto.CertificationCv(x.getNom(), x.getOrganisme(), x.getDateObtention(), x.getDateExpiration(),
+                                noms(x.getCompetences()))).toList()
         );
     }
 

@@ -19,7 +19,7 @@ public record AdminCreationRequest(
         String email,
 
         @NotBlank(message = "Le mot de passe est obligatoire")
-        @Size(min = 6, message = "Le mot de passe doit comporter au moins 6 caractères")
+        @Size(min = 10, max = 128, message = "Le mot de passe doit contenir au moins 10 caractères.")
         String motDePasse
 ) {
 }

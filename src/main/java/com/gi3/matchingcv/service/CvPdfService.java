@@ -204,6 +204,19 @@ public class CvPdfService {
             section(h, "Projets", b.toString());
         }
 
+        if (cv.certifications() != null && !cv.certifications().isEmpty()) {
+            StringBuilder b = new StringBuilder();
+            for (CvDto.CertificationCv c : cv.certifications()) {
+                b.append("<div class=\"item\">");
+                ligneTitre(b, c.nom(), c.dateObtention() == null ? null
+                        : c.dateObtention().format(java.time.format.DateTimeFormatter.ofPattern("MM/yyyy")));
+                b.append("<p class=\"org\">").append(esc(c.organisme())).append("</p>");
+                competences(b, c.competences());
+                b.append("</div>");
+            }
+            section(h, "Certifications", b.toString());
+        }
+
         if (cv.competences() != null && !cv.competences().isEmpty()) {
             StringBuilder b = new StringBuilder("<table class=\"skills\">");
             for (CvDto.GroupeCompetences g : cv.competences())

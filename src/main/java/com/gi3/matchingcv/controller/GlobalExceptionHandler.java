@@ -96,8 +96,21 @@ public class GlobalExceptionHandler {
     }
 
     @ExceptionHandler(NoResourceFoundException.class)
-    public ResponseEntity<Map<String, String>> noResource(NoResourceFoundException e) {
+    public ResponseEntity<?> noResource(NoResourceFoundException e, jakarta.servlet.http.HttpServletRequest request) {
+        // Une page web introuvable affiche la page 404 du site ; l'API garde une réponse JSON.
+        if (!request.getRequestURI().startsWith(request.getContextPath() + "/api/")) {
+            return pageErreur(HttpStatus.NOT_FOUND, "static/error/404.html");
+        }
         return body(HttpStatus.NOT_FOUND, "Ressource introuvable.");
+    }
+
+    private static ResponseEntity<?> pageErreur(HttpStatus status, String resource) {
+        try (var in = new org.springframework.core.io.ClassPathResource(resource).getInputStream()) {
+            return ResponseEntity.status(status).contentType(org.springframework.http.MediaType.TEXT_HTML)
+                    .body(new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8));
+        } catch (java.io.IOException io) {
+            return body(status, "Page introuvable.");
+        }
     }
 
     @ExceptionHandler(Exception.class)

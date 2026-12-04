@@ -1459,3 +1459,15 @@ html {
         transition-duration: 0.01ms !important;
     }
 }
+
+/* Mes compétences : légende Catalogue / Preuve */
+.skill-legend { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: .6rem; margin: 0 0 1rem; }
+.skill-legend > div { background: #f5faf8; border: 1px solid rgba(46, 139, 93, .2); border-radius: 10px; padding: .7rem .85rem; }
+.skill-legend dt { font-size: .74rem; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; color: var(--teal, #22744b); margin-bottom: .2rem; }
+.skill-legend dd { margin: 0; font-size: .82rem; line-height: 1.5; color: var(--text-mid, #3d5547); }
+.usage-detail { display: block; font-size: .75rem; color: var(--text-light, #5c7064); margin-top: .1rem; }
+.usage-hint { display: block; font-size: .74rem; font-weight: 700; color: var(--teal, #22744b); margin-top: .15rem; }
+/* Tableau des compétences : tient dans la colonne sans défilement horizontal */
+#competences-table th, #competences-table td { padding-left: .6rem; padding-right: .6rem; }
+#competences-table .btn-action-retirer { padding: .45rem; }
+#competences-table .btn-action-retirer span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

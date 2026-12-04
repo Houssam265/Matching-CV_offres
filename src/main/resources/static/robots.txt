@@ -1,0 +1,9 @@
+User-agent: *
+Allow: /$
+Allow: /index.html
+Allow: /login.html
+Allow: /register.html
+Allow: /confidentialite.html
+Disallow: /api/
+Disallow: /oauth2/
+Disallow: /

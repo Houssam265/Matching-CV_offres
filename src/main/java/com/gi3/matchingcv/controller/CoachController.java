@@ -42,7 +42,7 @@ public class CoachController {
         } catch (EntityNotFoundException e) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("message", e.getMessage()));
         } catch (Exception e) {
-            return ResponseEntity.badRequest().body(Map.of("message", "Erreur lors de la génération des conseils Coach : " + e.getMessage()));
+            return ErreursApi.reponse(e, "Les conseils ne peuvent pas être calculés pour le moment.");
         }
     }
 
@@ -57,7 +57,7 @@ public class CoachController {
         } catch (EntityNotFoundException e) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("message", e.getMessage()));
         } catch (Exception e) {
-            return ResponseEntity.badRequest().body(Map.of("message", "Erreur : " + e.getMessage()));
+            return ErreursApi.reponse(e, "Les conseils ne peuvent pas être calculés pour le moment.");
         }
     }
 
@@ -79,7 +79,7 @@ public class CoachController {
         } catch (EntityNotFoundException e) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("message", e.getMessage()));
         } catch (Exception e) {
-            return ResponseEntity.badRequest().body(Map.of("message", "Erreur : " + e.getMessage()));
+            return ErreursApi.reponse(e, "Les conseils ne peuvent pas être calculés pour le moment.");
         }
     }
 
@@ -99,7 +99,7 @@ public class CoachController {
         } catch (EntityNotFoundException e) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("message", e.getMessage()));
         } catch (Exception e) {
-            return ResponseEntity.badRequest().body(Map.of("message", "Erreur simulation : " + e.getMessage()));
+            return ErreursApi.reponse(e, "La simulation est indisponible pour le moment.");
         }
     }
 
@@ -126,7 +126,7 @@ public class CoachController {
         } catch (EntityNotFoundException e) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("message", e.getMessage()));
         } catch (Exception e) {
-            return ResponseEntity.badRequest().body(Map.of("message", "Erreur simulation : " + e.getMessage()));
+            return ErreursApi.reponse(e, "La simulation est indisponible pour le moment.");
         }
     }
 }

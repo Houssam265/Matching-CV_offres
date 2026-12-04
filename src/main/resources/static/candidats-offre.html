@@ -5,8 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Candidats &amp; Scores de matching — Matching CV-Offres</title>
-    <script src="/js/session.js"></script>
-    <script>MatchingCVSession.protect('RECRUTEUR');</script>
+    <script src="/js/session.js" data-protect="RECRUTEUR"></script>
     <script src="/js/vendor/sockjs-1.6.1.min.js"></script>
     <script src="/js/vendor/stomp-2.3.3.min.js"></script>
     <link rel="stylesheet" href="/css/style.css">
@@ -17,7 +16,7 @@
     <script src="/js/recruteur.js" defer></script>
     <link rel="stylesheet" href="/css/interface.css" />
 <link rel="stylesheet" href="/css/sidebar.css?v=3"><link rel="stylesheet" href="/css/navigation.css?v=3"><link rel="stylesheet" href="/css/theme.css"><link rel="icon" href="/favicon.svg" type="image/svg+xml"></head>
-<body class="has-sidebar" data-page="candidats"><script>try{document.body.classList.toggle('sidebar-pinned',localStorage.getItem('matchingcv_sidebar_pinned')!=='false');}catch(e){document.body.classList.add('sidebar-pinned');}document.body.classList.add('navigation-loading');</script>
+<body class="has-sidebar" data-page="candidats"><script src="/js/shell-boot.js"></script>
 <a class="skip-link" href="#main-content">Aller au contenu</a>
     <!-- BACKDROP OVERLAY SUR MOBILE -->
     <div class="sidebar-backdrop" id="sidebar-backdrop"></div>
@@ -337,7 +336,7 @@
     </main>
 
     <!-- MODAL DÉCISION STATUT AVEC MESSAGE OPTIONNEL -->
-    <div id="decision-modal-backdrop" class="candidat-modal-backdrop" aria-hidden="true" style="z-index: 1050;">
+    <div id="decision-modal-backdrop" class="candidat-modal-backdrop" aria-hidden="true" style="z-index: 1300;">
         <div class="candidat-modal" style="max-width: 520px;" role="dialog" aria-modal="true" aria-labelledby="decision-modal-title">
             <div class="candidat-modal-header">
                 <div>

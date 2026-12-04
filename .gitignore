@@ -38,3 +38,12 @@ Thumbs.db
 *.bkp
 .*.bkp
 
+
+### Configuration locale (secrets) ###
+.env
+!.env.example
+
+### Journaux et fichiers de déploiement locaux ###
+*.log
+deploy/cloudflare/*.json
+logs/

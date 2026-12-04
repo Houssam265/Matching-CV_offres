@@ -55,6 +55,13 @@ public abstract class Utilisateur {
 
     private Boolean emailVerified = false;
 
+    /**
+     * Faux pour un compte créé avec Google ou GitHub tant que l'utilisateur n'a pas choisi de mot de passe.
+     * Null (comptes antérieurs) vaut « défini ».
+     */
+    @JsonIgnore
+    private Boolean motDePasseDefini;
+
     private Boolean notificationsEnabled = true;
 
     public long getSecurityVersion() {
@@ -77,6 +84,11 @@ public abstract class Utilisateur {
     public void setActif(boolean actif) {
         this.actif = actif;
         this.active = actif;
+    }
+
+    /** Vrai si l'utilisateur connaît son mot de passe (faux pour un compte Google / GitHub sans mot de passe choisi). */
+    public boolean aUnMotDePasse() {
+        return !Boolean.FALSE.equals(motDePasseDefini);
     }
 
     @PrePersist

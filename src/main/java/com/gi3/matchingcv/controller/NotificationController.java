@@ -56,8 +56,7 @@ public class NotificationController {
             long count = notificationService.compterNonLues(id);
             return ResponseEntity.ok(Map.of("count", count));
         } catch (Exception e) {
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                    .body(Map.of("message", "Erreur lors du comptage des notifications : " + e.getMessage()));
+            return ErreursApi.reponse(e, "Les notifications sont indisponibles pour le moment.");
         }
     }
 

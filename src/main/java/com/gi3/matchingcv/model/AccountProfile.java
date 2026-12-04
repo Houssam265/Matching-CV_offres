@@ -18,4 +18,8 @@ public class AccountProfile {
     @Column(length=100) private String formationPeriode;
     @Column(length=500) private String langues;
     @Column(length=500) private String interets;
+    // Notifications par email (null = activé) : nouvelles candidatures, décisions, messages
+    private Boolean emailCandidatures;
+    private Boolean emailDecisions;
+    private Boolean emailMessages;
 }

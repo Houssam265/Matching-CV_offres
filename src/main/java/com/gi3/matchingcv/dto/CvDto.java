@@ -26,12 +26,22 @@ public record CvDto(
         List<Experience> experiences,
         List<Projet> projets,
         List<String> langues,
-        List<String> interets
+        List<String> interets,
+        List<CertificationCv> certifications
 ) {
+    public CvDto(Long etudiantId, String prenom, String nom, String titre, String resume, String disponibilite,
+                 String email, String telephone, String ville, List<Lien> liens, Formation formation,
+                 List<GroupeCompetences> competences, List<Experience> experiences, List<Projet> projets,
+                 List<String> langues, List<String> interets) {
+        this(etudiantId, prenom, nom, titre, resume, disponibilite, email, telephone, ville, liens, formation,
+                competences, experiences, projets, langues, interets, List.of());
+    }
+
     /** type : linkedin, github, portfolio, web — sert à choisir l'icône. */
     public record Lien(String type, String libelle, String url) {}
     public record Formation(String filiere, String etablissement, String periode) {}
     public record GroupeCompetences(String categorie, List<String> competences) {}
     public record Experience(String poste, String entreprise, LocalDate dateDebut, LocalDate dateFin, List<String> competences) {}
     public record Projet(String titre, String description, List<String> competences) {}
+    public record CertificationCv(String nom, String organisme, LocalDate dateObtention, LocalDate dateExpiration, List<String> competences) {}
 }

@@ -638,6 +638,53 @@ class AdminServiceTest {
         }
 
         @Test
+        @DisplayName("Un administrateur ne peut pas suspendre son propre compte")
+        void testAdminNePeutPasSeSuspendre() {
+            Administrateur admin = new Administrateur();
+            admin.setId(1L); admin.setRole(Role.ADMIN); admin.setActif(true);
+            when(utilisateurRepository.findById(1L)).thenReturn(Optional.of(admin));
+
+            assertThatThrownBy(() -> adminUtilisateurService.changerStatut(1L, false, 1L))
+                    .isInstanceOf(IllegalStateException.class)
+                    .hasMessageContaining("propre compte");
+            verify(utilisateurRepository, never()).save(any());
+        }
+
+        @Test
+        @DisplayName("Un administrateur peut créer un autre administrateur (mot de passe haché, action journalisée)")
+        void testCreerAutreAdmin() {
+            when(utilisateurRepository.existsByEmail("nadia@example.com")).thenReturn(false);
+            when(administrateurRepository.save(any(Administrateur.class))).thenAnswer(inv -> {
+                Administrateur a = inv.getArgument(0); a.setId(7L); return a;
+            });
+
+            Administrateur cree = adminUtilisateurService.creerAdmin(
+                    new com.gi3.matchingcv.dto.AdminCreationRequest("Nadia", "Idrissi", " Nadia@Example.com ", "AutreAdmin2026!"), 1L);
+
+            assertThat(cree.getRole()).isEqualTo(Role.ADMIN);
+            assertThat(cree.getEmail()).isEqualTo("nadia@example.com");
+            assertThat(cree.getMotDePasse()).isNotEqualTo("AutreAdmin2026!");
+            verify(auditService).journaliser(eq(1L), eq("CREER_ADMIN"), anyString(), anyString());
+
+            assertThatThrownBy(() -> adminUtilisateurService.creerAdmin(
+                    new com.gi3.matchingcv.dto.AdminCreationRequest("X", "Y", "court@example.com", "court"), 1L))
+                    .isInstanceOf(IllegalArgumentException.class);
+        }
+
+        @Test
+        @DisplayName("Le dernier administrateur actif ne peut pas être suspendu")
+        void testDernierAdminNonSuspendable() {
+            Administrateur autre = new Administrateur();
+            autre.setId(2L); autre.setRole(Role.ADMIN); autre.setActif(true);
+            when(utilisateurRepository.findById(2L)).thenReturn(Optional.of(autre));
+            when(utilisateurRepository.findAll()).thenReturn(java.util.List.of(autre));
+
+            assertThatThrownBy(() -> adminUtilisateurService.changerStatut(2L, false, 1L))
+                    .isInstanceOf(IllegalStateException.class)
+                    .hasMessageContaining("dernier administrateur");
+        }
+
+        @Test
         @DisplayName("Connexion bloquée : un compte suspendu (actif=false) ne peut plus se connecter")
         void testCompteSuspenduNePeutPasSeConnecter() {
             Etudiant suspendu = new Etudiant();

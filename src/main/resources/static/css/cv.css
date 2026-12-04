@@ -145,3 +145,25 @@ a.cv-contact-text:hover { text-decoration: underline; }
         print-color-adjust: exact; -webkit-print-color-adjust: exact;
     }
 }
+
+/* Import d'un CV PDF */
+.cv-import { background: var(--ui-surface, #fff); border: 1px solid var(--ui-border, #dfe7e1); border-radius: var(--ui-radius, 12px); padding: 1.25rem 1.4rem; margin-bottom: 1.25rem; }
+.cv-import h2 { margin: 0 0 .3rem; font-size: 1.1rem; }
+.cv-import-head { display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+.cv-import-current { margin: 0; font-size: .84rem; color: var(--ui-muted, #5c7064); }
+.cv-import-current a, .cv-link-btn { color: var(--ui-primary, #22744b); font-weight: 600; }
+.cv-link-btn { border: 0; background: none; padding: 0; font: inherit; cursor: pointer; text-decoration: underline; }
+.cv-drop { display: grid; justify-items: center; gap: .2rem; margin: 1rem 0 .5rem; padding: 1.4rem 1rem; border: 2px dashed var(--ui-border-strong, #c7d5cb); border-radius: 12px; cursor: pointer; text-align: center; color: var(--ui-muted, #5c7064); font-size: .86rem; }
+.cv-drop strong { color: var(--ui-primary, #22744b); font-size: .95rem; }
+.cv-drop:hover, .cv-drop.is-over { border-color: var(--ui-primary, #22744b); background: var(--ui-primary-soft, #e7f1ea); }
+.cv-import-review { display: grid; gap: .9rem; margin-top: .5rem; }
+.cv-check { display: flex; gap: .55rem; align-items: flex-start; font-size: .88rem; padding: .3rem 0; cursor: pointer; }
+.cv-check input { margin-top: .2rem; accent-color: var(--ui-primary, #22744b); }
+.cv-check span { display: grid; gap: .1rem; overflow-wrap: anywhere; }
+.cv-check small { color: var(--ui-muted, #5c7064); font-size: .76rem; }
+.cv-check-grid { display: flex; flex-wrap: wrap; gap: .4rem; }
+.cv-check-chip { padding: .35rem .65rem; border: 1px solid var(--ui-border, #dfe7e1); border-radius: 999px; }
+.cv-check-chip:has(input:checked) { border-color: var(--ui-primary, #22744b); background: var(--ui-primary-soft, #e7f1ea); }
+.cv-check-chip.is-known { opacity: .7; cursor: default; }
+.cv-keep { padding: .7rem .85rem; border-radius: 10px; background: var(--ui-surface-2, #f2f6f3); }
+@media print { .cv-import { display: none !important; } }

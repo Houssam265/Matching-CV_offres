@@ -1,0 +1,11 @@
+{
+  "name": "MatchingCV",
+  "short_name": "MatchingCV",
+  "description": "Le matching entre CV et offres d'emploi, de stage et d'alternance.",
+  "lang": "fr",
+  "start_url": "/index.html",
+  "display": "standalone",
+  "background_color": "#f4f7f5",
+  "theme_color": "#1f6f47",
+  "icons": [{ "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}

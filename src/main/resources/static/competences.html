@@ -10,14 +10,13 @@
     <link rel="stylesheet" href="/css/notifications.css" />
 
     <link rel="icon" href="/favicon.svg" />
-    <script src="/js/session.js"></script>
-    <script>MatchingCVSession.protect('ETUDIANT');</script>
+    <script src="/js/session.js" data-protect="ETUDIANT"></script>
     <!-- SockJS & STOMP pour les notifications en temps réel -->
     <script src="/js/vendor/sockjs-1.6.1.min.js"></script>
     <script src="/js/vendor/stomp-2.3.3.min.js"></script>
     <link rel="stylesheet" href="/css/interface.css" />
 <link rel="stylesheet" href="/css/sidebar.css?v=3"><link rel="stylesheet" href="/css/navigation.css?v=3"><link rel="stylesheet" href="/css/theme.css"></head>
-<body class="has-sidebar"><script>try{document.body.classList.toggle('sidebar-pinned',localStorage.getItem('matchingcv_sidebar_pinned')!=='false');}catch(e){document.body.classList.add('sidebar-pinned');}document.body.classList.add('navigation-loading');</script>
+<body class="has-sidebar"><script src="/js/shell-boot.js"></script>
 <a class="skip-link" href="#main-content">Aller au contenu</a>
 
 <!-- BACKDROP OVERLAY SUR MOBILE -->
@@ -189,7 +188,7 @@
             <div class="topbar-breadcrumb">
                 <span class="topbar-bc-root">MatchingCV</span>
                 <span class="topbar-bc-sep">/</span>
-                <span class="topbar-bc-current">Compétences</span>
+                <span class="topbar-bc-current">Mes compétences</span>
             </div>
             <div class="topbar-status-badge">
                 <span class="topbar-status-dot"></span>
@@ -230,7 +229,7 @@
                     Mes <span>comp&eacute;tences</span>
                 </h1>
                 <p class="page-subtitle">
-                    G&eacute;rez votre liste personnelle de comp&eacute;tences et suivez leur mobilisation dans vos projets et exp&eacute;riences.
+                    D&eacute;clarez vos comp&eacute;tences, puis prouvez-les par un projet, une exp&eacute;rience ou une certification : c&rsquo;est la preuve qui fait monter votre score.
                 </p>
             </div>
 
@@ -241,7 +240,7 @@
                 </div>
                 <div class="banner-stat-box">
                     <span class="banner-stat-num" id="stat-unused-count">0</span>
-                    <span class="banner-stat-label">Non utilis&eacute;es</span>
+                    <span class="banner-stat-label">D&eacute;clar&eacute;es sans preuve</span>
                 </div>
             </div>
         </div>
@@ -272,7 +271,7 @@
                     <!-- Message d'alerte / feedback / Toast -->
                     <div id="form-alert" role="alert" style="display:none;"></div>
 
-                    <form id="competence-form" class="app-form" novalidate onsubmit="return false;">
+                    <form id="competence-form" class="app-form" novalidate>
                         <!-- Champ unique avec autocomplétion -->
                         <div class="form-group">
                             <label for="competence-search-input" class="form-label">
@@ -370,7 +369,7 @@
                             Comp&eacute;tences dans ma liste
                             <span class="badge-pill-count" id="competences-count">0</span>
                         </h3>
-                        <p>Comp&eacute;tences associ&eacute;es &agrave; votre profil utilisateur</p>
+                        <p>Comp&eacute;tences que vous avez d&eacute;clar&eacute;es, et ce qui les prouve</p>
                     </div>
 
                     <div class="table-header-controls">
@@ -399,6 +398,30 @@
                 </div>
 
                 <div class="card-body-styled" style="padding:1.2rem;">
+                    <div class="filter-bar" role="group" aria-label="Filtrer mes compétences">
+                        <label class="filter-select"><span class="visually-hidden">Preuve</span>
+                            <select id="filter-preuve">
+                                <option value="">Toutes les preuves</option>
+                                <option value="DECLAREE">Déclarées seulement</option>
+                                <option value="PROUVEE">Prouvées (projet, expérience, certification)</option>
+                                <option value="EXPERIENCE">Utilisées en entreprise</option>
+                                <option value="CERTIFIEE">Certifiées</option>
+                            </select></label>
+                        <label class="filter-select"><span class="visually-hidden">Catalogue</span>
+                            <select id="filter-statut">
+                                <option value="">Tous les statuts</option>
+                                <option value="VALIDEE">Approuvées</option>
+                                <option value="EN_ATTENTE">En attente d’approbation</option>
+                                <option value="REJETEE">Refusées</option>
+                            </select></label>
+                        <label class="filter-select"><span class="visually-hidden">Catégorie</span>
+                            <select id="filter-categorie"><option value="">Toutes les catégories</option></select></label>
+                        <button type="button" class="filter-reset" id="filter-reset" hidden>Effacer les filtres</button>
+                    </div>
+                    <dl class="skill-legend" aria-label="Comprendre les colonnes">
+                        <div><dt>Catalogue</dt><dd>L&rsquo;administration a <strong>approuv&eacute;</strong> le nom de la comp&eacute;tence (pas de doublon, intitul&eacute; correct). Cela ne dit pas que vous la ma&icirc;trisez. Une comp&eacute;tence en attente ne compte pas encore.</dd></div>
+                        <div><dt>Preuve</dt><dd><strong>D&eacute;clar&eacute;e</strong> : vous l&rsquo;indiquez seulement. <strong>Utilis&eacute;e</strong> : elle appara&icirc;t dans un projet ou une exp&eacute;rience. <strong>Certifi&eacute;e</strong> : une certification valide l&rsquo;atteste. Plus la preuve est forte, plus elle compte dans le score.</dd></div>
+                    </dl>
                     <!-- Tableau -->
                     <div class="table-responsive">
                         <table class="data-table" id="competences-table">
@@ -406,9 +429,9 @@
                                 <tr>
                                     <th>Comp&eacute;tence</th>
                                     <th>Cat&eacute;gorie</th>
-                                    <th style="width:130px;">Statut</th>
-                                    <th style="width:200px;">Utilisation</th>
-                                    <th style="width:90px;text-align:center;">Action</th>
+                                    <th style="width:120px;">Catalogue</th>
+                                    <th>Preuve</th>
+                                    <th style="width:56px;text-align:center;"><span class="visually-hidden">Action</span></th>
                                 </tr>
                             </thead>
                             <tbody id="competences-tbody">
@@ -479,20 +502,7 @@
     <script src="/js/competences.js"></script>
     <script src="/js/portal-shell.js"></script><script src="/js/sidebar.js?v=2.0"></script>
     <script src="/js/notifications.js"></script>
-    <script>
-    (function() {
-        var user = MatchingCVSession.require('ETUDIANT');
-        if (!user) return;
-        var navName = document.getElementById('nav-user-name');
-        if (navName) navName.textContent = (user.prenom || '') + ' ' + (user.nom || '');
-        document.getElementById('nav-logout')?.addEventListener('click', function() {
-            MatchingCVSession.logout();
-        });
-        document.getElementById('nav-user-name')?.addEventListener('click', function() {
-            window.location.href = '/mon-compte.html';
-        });
-    })();
-    </script>
+    <script src="/js/pages/competences.js"></script>
     <script src="/js/experience.js" defer></script>
 <script src="/js/profile-photo.js" defer></script>
 </body>

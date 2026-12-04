@@ -1746,3 +1746,13 @@ tr.tr-highlight td {
 
 
 
+
+/* Historique daté d'une candidature (fiche candidat) */
+.cand-history summary { list-style: none; }
+.cand-history summary::-webkit-details-marker { display: none; }
+.cand-history summary::after { content: "▾"; margin-left: auto; font-size: .8rem; color: #648b78; }
+.cand-history[open] summary::after { content: "▴"; }
+.cand-history-list { margin: .6rem 0 0; padding-left: 1.1rem; display: grid; gap: .35rem; font-size: .88rem; }
+.cand-history-list time { color: #648b78; font-size: .8rem; margin-right: .3rem; }
+.cand-more { display: flex; align-items: center; justify-content: center; gap: .8rem; padding: .6rem 0 1rem; color: #648b78; font-size: .85rem; }
+.cand-more { display: flex; align-items: center; justify-content: center; gap: .8rem; padding: .6rem 0 1rem; color: #648b78; font-size: .85rem; }

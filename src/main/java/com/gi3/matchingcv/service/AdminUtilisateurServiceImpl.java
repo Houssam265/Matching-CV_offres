@@ -133,6 +133,14 @@ public class AdminUtilisateurServiceImpl implements AdminUtilisateurService {
         Utilisateur u = utilisateurRepository.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException("Utilisateur introuvable : " + id));
 
+        if (!actif && id.equals(adminId)) {
+            throw new IllegalStateException("Vous ne pouvez pas suspendre votre propre compte.");
+        }
+        if (!actif && u.getRole() == Role.ADMIN && u.isActive()
+                && utilisateurRepository.findAll().stream().filter(x -> x.getRole() == Role.ADMIN && x.isActive()).count() <= 1) {
+            throw new IllegalStateException("Impossible de suspendre le dernier administrateur actif.");
+        }
+
         u.setActif(actif);
         u.setActive(actif);
         utilisateurRepository.save(u);
@@ -150,6 +158,10 @@ public class AdminUtilisateurServiceImpl implements AdminUtilisateurService {
         String email = request.email() != null ? request.email().trim().toLowerCase(Locale.ROOT) : "";
         if (email.isBlank() || utilisateurRepository.existsByEmail(email)) {
             throw new IllegalArgumentException("Un utilisateur avec cet email existe déjà : " + request.email());
+        }
+
+        if (request.motDePasse() == null || request.motDePasse().length() < 10) {
+            throw new IllegalArgumentException("Le mot de passe doit contenir au moins 10 caractères.");
         }
 
         Administrateur admin = new Administrateur();

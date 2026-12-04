@@ -99,3 +99,25 @@ textarea.fi{resize:vertical;min-height:60px;}
 @media (max-width: 640px) {
     .account-grid-2 { grid-template-columns: 1fr; }
 }
+
+/* Certifications */
+.section-help{font-size:.78rem;color:var(--text-light);margin:0 0 .75rem;line-height:1.5;}
+.cert-list{display:grid;gap:.6rem;margin-bottom:.4rem;}
+.cert-empty{font-size:.82rem;color:var(--text-light);margin:0 0 .4rem;}
+.cert-card{display:flex;justify-content:space-between;gap:1rem;padding:.85rem 1rem;border:1px solid var(--border);border-radius:12px;background:#fff;}
+.cert-card.is-expired{background:#fafafa;}
+.cert-main{min-width:0;}
+.cert-main h3{margin:0;font-size:.92rem;}
+.cert-org,.cert-meta{margin:.15rem 0 0;font-size:.78rem;color:var(--text-light);}
+.cert-skills{display:flex;flex-wrap:wrap;gap:.35rem;margin:.5rem 0 0;}
+.cert-skills .ctag{font-size:.74rem;padding:.2rem .6rem;}
+.cert-warn{margin:.4rem 0 0;font-size:.76rem;color:#b45309;font-weight:600;}
+.cert-side{display:flex;flex-direction:column;align-items:flex-end;gap:.3rem;flex-shrink:0;}
+.cert-link{font-size:.78rem;font-weight:700;color:var(--teal);}
+.cert-mini{border:1px solid var(--border);background:#fff;border-radius:7px;padding:.25rem .6rem;font-size:.74rem;font-weight:600;font-family:inherit;cursor:pointer;color:var(--text-mid);}
+.cert-mini:hover{border-color:var(--teal);color:var(--teal);}
+.cert-mini.danger:hover{border-color:#dc2626;color:#dc2626;}
+.cert-upload{display:inline-block;}
+.cert-skill-row{display:flex;gap:.45rem;}
+.schips .ctag button{border:0;background:none;cursor:pointer;font-size:.95rem;line-height:1;color:inherit;padding:0 0 0 .2rem;}
+@media(max-width:640px){.cert-card{flex-direction:column;}.cert-side{flex-direction:row;flex-wrap:wrap;align-items:center;}}
