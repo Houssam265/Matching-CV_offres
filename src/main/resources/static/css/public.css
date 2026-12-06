@@ -252,6 +252,8 @@ body.public {
 .social-btn:hover:not(:disabled) { background: var(--p-soft); }
 .social-btn:disabled { cursor: not-allowed; opacity: .55; }
 .social-soon { margin: .2rem 0 0; text-align: center; font-size: .8rem; color: var(--p-muted); }
+.oauth-cancel-btn { display: block; width: 100%; margin-top: .9rem; padding: .5rem; border: 0; background: none; color: var(--p-muted); font: inherit; font-size: .88rem; font-weight: 600; cursor: pointer; text-align: center; }
+.oauth-cancel-btn:hover { color: var(--p-text); text-decoration: underline; }
 .login-signup { padding: 1.3rem 1.5rem; text-align: center; font-size: .93rem; color: var(--p-muted); }
 .login-signup a { color: var(--p-primary); font-weight: 700; text-decoration: none; }
 .login-signup a:hover { text-decoration: underline; }

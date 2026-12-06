@@ -116,20 +116,150 @@
         } else if (note) {
             note.textContent = page === 'inscription'
                 ? 'Votre email est vérifié par le fournisseur. Choisissez d’abord « Candidat » ou « Recruteur » ci-dessus.'
-                : 'Connexion réservée aux comptes déjà créés avec la même adresse email.';
+                : 'Connectez-vous ou créez votre compte en un clic avec votre adresse vérifiée.';
         }
     }
 
+    function afficherEtapeRole(info) {
+        const carte = document.querySelector('.login-card');
+        if (!carte) return;
+        document.querySelector('.login-signup')?.remove();
+
+        const providerLabel = info.provider === 'google' ? 'Google' : 'GitHub';
+        const el = (tag, attrs = {}, ...children) => {
+            const node = document.createElement(tag);
+            for (const [k, v] of Object.entries(attrs)) {
+                if (k === 'class') node.className = v;
+                else if (k === 'text') node.textContent = v;
+                else node.setAttribute(k, v);
+            }
+            node.append(...children);
+            return node;
+        };
+
+        let role = 'ETUDIANT';
+        const btnEtudiant = el('button', { type: 'button', class: 'auth-role-btn active', text: 'Je cherche un stage ou un emploi' });
+        const btnRecruteur = el('button', { type: 'button', class: 'auth-role-btn', text: 'Je recrute' });
+        const roleSwitch = el('div', { class: 'role-switch', role: 'group', 'aria-label': 'Type de compte' }, btnEtudiant, btnRecruteur);
+
+        const inputEntreprise = el('input', {
+            type: 'text', id: 'oauth-entreprise', class: 'auth-input',
+            placeholder: 'Nom de l’entreprise *', maxlength: '150', autocomplete: 'organization'
+        });
+        const inputSecteur = el('input', {
+            type: 'text', id: 'oauth-secteur', class: 'auth-input',
+            placeholder: 'Secteur d’activité (facultatif)', maxlength: '150'
+        });
+        const recFields = el('div', { class: 'reg-extra', style: 'display:none;' },
+            el('div', { class: 'field' }, inputEntreprise),
+            el('div', { class: 'field' }, inputSecteur));
+
+        const errBox = el('div', { class: 'auth-alert auth-alert-danger', role: 'alert', style: 'display:none;' });
+        const submitBtn = el('button', { type: 'submit', class: 'auth-submit-btn' },
+            el('span', { class: 'btn-label', text: 'Créer mon compte' }),
+            el('span', { class: 'btn-spinner', 'aria-hidden': 'true' }));
+        const cancelBtn = el('button', { type: 'button', class: 'oauth-cancel-btn', text: 'Annuler et revenir à la connexion' });
+
+        function majRole(nouveauRole) {
+            role = nouveauRole;
+            btnEtudiant.classList.toggle('active', role === 'ETUDIANT');
+            btnRecruteur.classList.toggle('active', role === 'RECRUTEUR');
+            recFields.style.display = role === 'RECRUTEUR' ? 'flex' : 'none';
+            inputEntreprise.required = role === 'RECRUTEUR';
+            errBox.style.display = 'none';
+            if (role === 'RECRUTEUR') inputEntreprise.focus();
+        }
+        btnEtudiant.addEventListener('click', () => majRole('ETUDIANT'));
+        btnRecruteur.addEventListener('click', () => majRole('RECRUTEUR'));
+
+        const form = el('form', { novalidate: '' }, errBox, roleSwitch, recFields, submitBtn);
+        form.addEventListener('submit', async e => {
+            e.preventDefault();
+            errBox.style.display = 'none';
+            const nomEntreprise = inputEntreprise.value.trim();
+            const secteurActivite = inputSecteur.value.trim();
+            if (role === 'RECRUTEUR' && !nomEntreprise) {
+                errBox.textContent = 'Indiquez le nom de votre entreprise.';
+                errBox.style.display = '';
+                inputEntreprise.focus();
+                return;
+            }
+            submitBtn.disabled = true;
+            submitBtn.classList.add('loading');
+            try {
+                const res = await fetch('/api/auth/oauth/complete', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                    body: JSON.stringify({ role, nomEntreprise: nomEntreprise || null, secteurActivite: secteurActivite || null })
+                });
+                const data = await res.json().catch(() => null);
+                if (!res.ok || !data) {
+                    errBox.textContent = data?.message || 'Impossible de créer le compte. Réessayez.';
+                    errBox.style.display = '';
+                    return;
+                }
+                localStorage.setItem('matchingcv_user', JSON.stringify({
+                    id: data.id, prenom: data.prenom, nom: data.nom, email: data.email, role: data.role
+                }));
+                location.replace(cheminInterne(data.next) || DASHBOARDS[data.role] || '/index.html');
+            } catch (_) {
+                errBox.textContent = 'Erreur réseau. Vérifiez votre connexion et réessayez.';
+                errBox.style.display = '';
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.classList.remove('loading');
+            }
+        });
+
+        cancelBtn.addEventListener('click', async () => {
+            cancelBtn.disabled = true;
+            try { await fetch('/api/auth/oauth/cancel', { method: 'POST' }); } catch (_) {}
+            location.replace('/login.html');
+        });
+
+        const sub = el('p', { class: 'login-sub' },
+            document.createTextNode(`Adresse vérifiée via ${providerLabel} : `),
+            el('strong', { text: info.email || '' }));
+        carte.replaceChildren(
+            el('h1', { text: 'Finaliser votre inscription' }),
+            sub,
+            form,
+            cancelBtn);
+    }
+
     document.addEventListener('DOMContentLoaded', () => {
+        const chargerConfig = () => fetchOriginal('/api/auth/config').then(r => r.ok ? r.json() : null).then(config => {
+            if (!config) return;
+            if (page !== 'recuperation') activerSocial(config);
+            if (config.turnstileSiteKey) chargerTurnstile(config.turnstileSiteKey);
+        }).catch(() => {});
+
+        if (page === 'connexion' && params.get('oauth') === 'role') {
+            const carte = document.querySelector('.login-card');
+            if (carte) carte.style.visibility = 'hidden';
+            fetchOriginal('/api/auth/oauth/pending')
+                .then(r => r.ok ? r.json() : null)
+                .then(info => {
+                    history.replaceState(null, '', location.pathname);
+                    if (info && info.pending) {
+                        afficherEtapeRole(info);
+                    } else {
+                        alerte('Votre session Google ou GitHub a expiré. Cliquez à nouveau sur le bouton pour continuer.');
+                        chargerConfig();
+                    }
+                })
+                .catch(() => {
+                    alerte('Erreur réseau. Réessayez.');
+                    chargerConfig();
+                })
+                .finally(() => { if (carte) carte.style.visibility = ''; });
+            return;
+        }
         const erreur = params.get('oauthError');
         if (erreur) {
             alerte(ERREURS_OAUTH[erreur] || ERREURS_OAUTH.echec);
             history.replaceState(null, '', location.pathname + (params.get('espace') ? `?espace=${params.get('espace')}` : ''));
         }
-        fetchOriginal('/api/auth/config').then(r => r.ok ? r.json() : null).then(config => {
-            if (!config) return;
-            if (page !== 'recuperation') activerSocial(config);
-            if (config.turnstileSiteKey) chargerTurnstile(config.turnstileSiteKey);
-        }).catch(() => {});
+        chargerConfig();
     });
 })();

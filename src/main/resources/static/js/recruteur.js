@@ -919,6 +919,17 @@ document.addEventListener('DOMContentLoaded', async () => {
         const form = document.getElementById('offre-form');
         const id = new URLSearchParams(location.search).get('id');
         const fields = document.getElementById('offre-fields');
+        if (!id) {
+            const profil = await api(base);
+            if (!profil || !profil.nomEntreprise || !profil.nomEntreprise.trim()) {
+                const errEl = document.getElementById('recruit-error');
+                if (errEl) {
+                    errEl.innerHTML = 'Renseignez d’abord le nom de votre entreprise dans <a href="/mon-entreprise.html" style="color:inherit;font-weight:700;text-decoration:underline;">Mon entreprise</a> avant de publier une offre.';
+                    errEl.hidden = false;
+                }
+                return;
+            }
+        }
         let tags = [];
         const search = document.getElementById('competence-search');
         const suggestions = document.getElementById('competence-suggestions');

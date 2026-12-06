@@ -70,8 +70,12 @@ public class OffreServiceImpl implements OffreService {
 
     @Override
     public OffreDto creer(OffreRequest request) {
+        Recruteur recruteur = recruteur(request.recruteurId());
+        if (recruteur.getNomEntreprise() == null || recruteur.getNomEntreprise().isBlank()) {
+            throw new IllegalArgumentException("Renseignez d'abord le nom de votre entreprise dans « Mon entreprise » avant de publier une offre.");
+        }
         Offre offre = new Offre();
-        offre.setRecruteur(recruteur(request.recruteurId()));
+        offre.setRecruteur(recruteur);
         appliquer(offre, request);
         offre.setDatePublication(LocalDateTime.now());
         Offre saved = offres.save(offre);

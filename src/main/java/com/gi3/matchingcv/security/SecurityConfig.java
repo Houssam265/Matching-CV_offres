@@ -57,10 +57,11 @@ public class SecurityConfig {
 
         http.authorizeHttpRequests(a -> a
                         .requestMatchers("/api/auth/csrf", "/api/health", "/api/auth/config").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/auth/check-email").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/auth/check-email", "/api/auth/oauth/pending").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/auth/connexion", "/api/auth/inscription", "/api/recruteurs",
                                 "/api/auth/password-reset/request", "/api/auth/password-reset/confirm",
-                                "/api/auth/password-reset/confirm-code", "/api/auth/verify-email").permitAll()
+                                "/api/auth/password-reset/confirm-code", "/api/auth/verify-email",
+                                "/api/auth/oauth/complete", "/api/auth/oauth/cancel").permitAll()
                         .requestMatchers("/api/**", "/ws/**").access((auth, context) -> {
                             var value = auth.get();
                             return new AuthorizationDecision(value != null && value.getPrincipal() instanceof AccountPrincipal p
