@@ -57,6 +57,14 @@ class OffreServiceTest {
         assertThatThrownBy(() -> service.creer(r)).isInstanceOf(IllegalArgumentException.class);
         verifyNoInteractions(competences);
     }
+    @Test void refuseCreationSiEntrepriseNonRenseignee() {
+        recruteur.setNomEntreprise("  ");
+        creation();
+        assertThatThrownBy(() -> service.creer(request(requise())))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("entreprise");
+        verify(offres, never()).save(any());
+    }
     @Test void refuseDoublonMemeAvecExigencesDifferentes() {
         creation(); when(competences.trouverParId(10L)).thenReturn(java);
         assertThatThrownBy(() -> service.creer(request(requise(), new OffreRequest.Exigence(10L, TypeExigence.ATOUT))))

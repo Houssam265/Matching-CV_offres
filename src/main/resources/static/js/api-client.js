@@ -10,7 +10,7 @@
 (() => {
     const nativeFetch = window.fetch.bind(window);
     // Requêtes après lesquelles le serveur ouvre une nouvelle session (le jeton CSRF change).
-    const SESSION_RENOUVELEE = new Set(['/api/auth/connexion', '/api/auth/logout', '/api/account/password', '/api/account/sessions/revoke']);
+    const SESSION_RENOUVELEE = new Set(['/api/auth/connexion', '/api/auth/logout', '/api/account/password', '/api/account/sessions/revoke', '/api/auth/oauth/complete']);
     const SURES = new Set(['GET', 'HEAD', 'OPTIONS']);
 
     let csrfPromise = null;

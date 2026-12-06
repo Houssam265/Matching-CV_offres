@@ -17,6 +17,8 @@ import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.HttpHeaders;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.AuthenticationException;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import org.springframework.security.oauth2.client.authentication.OAuth2AuthenticationToken;
 import org.springframework.security.oauth2.client.userinfo.DefaultOAuth2UserService;
 import org.springframework.security.oauth2.client.userinfo.OAuth2UserRequest;
@@ -27,18 +29,24 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.filter.OncePerRequestFilter;
+import org.springframework.web.server.ResponseStatusException;
+import org.springframework.http.HttpStatus;
 
 import java.io.IOException;
+import java.io.Serializable;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.security.SecureRandom;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.*;
 
 /**
  * Connexion et inscription avec Google ou GitHub.
  * <ul>
- *   <li>Depuis « Se connecter » : le compte doit déjà exister (même email) ;</li>
- *   <li>depuis « Créer un compte » : un compte candidat ou recruteur est créé, email déjà vérifié par le fournisseur ;</li>
+ *   <li>Si l'adresse email existe déjà : connexion directe (sauf administrateur ou compte suspendu) ;</li>
+ *   <li>si l'adresse est nouvelle et provient de « Créer un compte » : création immédiate selon le rôle choisi ;</li>
+ *   <li>si l'adresse est nouvelle et provient de « Se connecter » : étape de choix du rôle avant création ;</li>
  *   <li>les administrateurs se connectent uniquement avec leur mot de passe.</li>
  * </ul>
  * La session créée est exactement celle d'une connexion par mot de passe (voir {@link Sessions}).
@@ -49,6 +57,11 @@ public class OAuthLoginHandler {
     private static final Logger log = LoggerFactory.getLogger(OAuthLoginHandler.class);
     static final String MODE = "oauth.mode";
     static final String ROLE = "oauth.role";
+    static final String PENDING = "oauth.pending";
+    private static final Duration DUREE_ATTENTE = Duration.ofMinutes(10);
+
+    public record PendingSignup(String email, String prenom, String nom, String provider, Instant expiresAt)
+            implements Serializable {}
 
     private final UtilisateurRepository users;
     private final EtudiantRepository etudiants;
@@ -140,10 +153,20 @@ public class OAuthLoginHandler {
                 return;
             }
         } else if (!"inscription".equals(mode)) {
-            echec(request, response, "inconnu");
+            String[] identite = extraireIdentite(email, a);
+            SecurityContextHolder.clearContext();
+            var targetSession = request.getSession(true);
+            targetSession.removeAttribute(HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY);
+            targetSession.removeAttribute(MODE);
+            targetSession.removeAttribute(ROLE);
+            request.changeSessionId();
+            targetSession.setAttribute(PENDING, new PendingSignup(
+                    email, identite[0], identite[1], provider, Instant.now().plus(DUREE_ATTENTE)));
+            response.sendRedirect(request.getContextPath() + "/login.html?oauth=role");
             return;
         } else {
-            user = tx.execute(s -> creer(email, a, provider, role));
+            String[] identite = extraireIdentite(email, a);
+            user = tx.execute(s -> creer(email, identite[0], identite[1], role, null, null));
             nouveau = true;
             log.info("Compte {} créé via {} (id {}).", role, nomFournisseur, user.getId());
         }
@@ -152,6 +175,62 @@ public class OAuthLoginHandler {
                 ? (user.getRole() == Role.RECRUTEUR ? "/mon-entreprise.html?bienvenue=1" : "/mon-compte.html?bienvenue=1")
                 : "";
         response.sendRedirect(request.getContextPath() + "/login.html?oauth=ok" + (suite.isEmpty() ? "" : "&next=" + URLEncoder.encode(suite, StandardCharsets.UTF_8)));
+    }
+
+    /** Retourne l'inscription OAuth en attente de choix de rôle si elle existe et n'a pas expiré. */
+    public Optional<PendingSignup> pending(HttpServletRequest request) {
+        var session = request.getSession(false);
+        if (session == null) return Optional.empty();
+        Object raw = session.getAttribute(PENDING);
+        if (!(raw instanceof PendingSignup p)) return Optional.empty();
+        if (Instant.now().isAfter(p.expiresAt())) {
+            session.removeAttribute(PENDING);
+            return Optional.empty();
+        }
+        return Optional.of(p);
+    }
+
+    /** Annule l'inscription OAuth en attente dans la session courante. */
+    public void clearPending(HttpServletRequest request) {
+        var session = request.getSession(false);
+        if (session != null) session.removeAttribute(PENDING);
+    }
+
+    /** Finalise l'inscription OAuth après le choix du rôle (Candidat ou Recruteur) et ouvre la session. */
+    public Utilisateur completePendingSignup(HttpServletRequest request, HttpServletResponse response,
+                                             Role role, String nomEntreprise, String secteurActivite) {
+        PendingSignup p = pending(request)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.GONE,
+                        "Votre session Google/GitHub a expiré. Recommencez la connexion."));
+        if (role != Role.ETUDIANT && role != Role.RECRUTEUR) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Choisissez un compte candidat ou recruteur.");
+        }
+        String entrepriseNettoyee = texte(nomEntreprise);
+        String secteurNettoye = texte(secteurActivite);
+        if (role == Role.RECRUTEUR && entrepriseNettoyee == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Le nom de l'entreprise est obligatoire.");
+        }
+        Optional<Utilisateur> existant = users.findByEmail(p.email());
+        Utilisateur user;
+        if (existant.isPresent()) {
+            user = existant.get();
+            if (user.getRole() == Role.ADMIN) {
+                clearPending(request);
+                throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                        "Les comptes administrateur se connectent avec leur mot de passe.");
+            }
+            if (!user.isActive()) {
+                clearPending(request);
+                throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Ce compte est suspendu ou désactivé.");
+            }
+        } else {
+            user = tx.execute(s -> creer(p.email(), p.prenom(), p.nom(), role, entrepriseNettoyee, secteurNettoye));
+            String nomFournisseur = "google".equals(p.provider()) ? "Google" : "GitHub";
+            log.info("Compte {} créé via {} après choix de rôle (id {}).", role, nomFournisseur, user.getId());
+        }
+        clearPending(request);
+        Sessions.login(user, request, response);
+        return user;
     }
 
     public void onFailure(HttpServletRequest request, HttpServletResponse response, AuthenticationException e) throws IOException {
@@ -171,7 +250,7 @@ public class OAuthLoginHandler {
         response.sendRedirect(request.getContextPath() + page + "?oauthError=" + URLEncoder.encode(code, StandardCharsets.UTF_8));
     }
 
-    private Utilisateur creer(String email, Map<String, Object> a, String provider, Role role) {
+    private static String[] extraireIdentite(String email, Map<String, Object> a) {
         String prenom = texte(a.get("given_name"));
         String nom = texte(a.get("family_name"));
         if (prenom == null && nom == null) {
@@ -182,6 +261,11 @@ public class OAuthLoginHandler {
             prenom = i > 0 ? complet.substring(0, i) : complet;
             nom = i > 0 ? complet.substring(i + 1) : "";
         }
+        return new String[]{limite(prenom == null ? "" : prenom, 100), limite(nom == null ? "" : nom, 100)};
+    }
+
+    private Utilisateur creer(String email, String prenom, String nom, Role role,
+                              String nomEntreprise, String secteurActivite) {
         byte[] random = new byte[24];
         new SecureRandom().nextBytes(random);
         Utilisateur u = role == Role.RECRUTEUR ? new Recruteur() : new Etudiant();
@@ -194,7 +278,12 @@ public class OAuthLoginHandler {
         u.setMotDePasseDefini(false);
         u.setEmailVerified(true);
         u.setActif(true);
-        return role == Role.RECRUTEUR ? recruteurs.save((Recruteur) u) : etudiants.save((Etudiant) u);
+        if (u instanceof Recruteur r) {
+            if (nomEntreprise != null) r.setNomEntreprise(limite(nomEntreprise, 150));
+            if (secteurActivite != null) r.setSecteurActivite(limite(secteurActivite, 150));
+            return recruteurs.save(r);
+        }
+        return etudiants.save((Etudiant) u);
     }
 
     private static String texte(Object o) {
