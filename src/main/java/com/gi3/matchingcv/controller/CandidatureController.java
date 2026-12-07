@@ -21,7 +21,7 @@ import java.util.Optional;
 /**
  * Endpoints REST pour les candidatures.
  *
- * TODO sécurité :
+ * Accès (appliqué par security.ResourceAccess) :
  *   - POST   /api/candidatures                    → étudiant connecté seulement
  *   - GET    /api/etudiants/{id}/candidatures      → étudiant connecté ou Admin
  *   - GET    /api/offres/{id}/candidatures         → recruteur propriétaire ou Admin
@@ -30,6 +30,8 @@ import java.util.Optional;
  */
 @RestController
 public class CandidatureController {
+
+    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(CandidatureController.class);
 
     private final CandidatureService candidatureService;
 
@@ -44,16 +46,22 @@ public class CandidatureController {
     @PostMapping("/api/candidatures")
     public ResponseEntity<?> postuler(
             @RequestParam Long etudiantId,
-            @RequestParam Long offreId) {
+            @RequestParam Long offreId,
+            @RequestBody(required = false) Map<String, String> body) {
         try {
-            CandidatureDto dto = candidatureService.postuler(etudiantId, offreId);
+            String message = body == null ? null : body.get("message");
+            String cv = body == null ? null : body.get("cv");
+            CandidatureDto dto = candidatureService.postuler(etudiantId, offreId, message, cv);
             return ResponseEntity.status(HttpStatus.CREATED).body(dto);
         } catch (EntityNotFoundException e) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("message", e.getMessage()));
         } catch (IllegalStateException e) {
             return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("message", e.getMessage()));
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(Map.of("message", e.getMessage()));
         } catch (Exception e) {
-            return ResponseEntity.badRequest().body(Map.of("message", "Erreur lors de la candidature : " + e.getMessage()));
+            log.error("Échec de la candidature (étudiant {}, offre {})", etudiantId, offreId, e);
+            return ResponseEntity.badRequest().body(Map.of("message", "La candidature n'a pas pu être envoyée. Réessayez."));
         }
     }
 
@@ -155,7 +163,7 @@ public class CandidatureController {
 
     /**
      * Export CSV de la liste des candidats d'une offre pour le recruteur propriétaire.
-     * Colonnes : Nom, Prénom, Filière, Établissement, Score, Statut, Date, Email (email uniquement si ACCEPTEE).
+     * Colonnes : Nom, Prénom, Filière, Établissement, Score, Statut, Date (aucune coordonnée personnelle).
      */
     @GetMapping(value = "/api/offres/{id}/candidats/export-csv", produces = "text/csv; charset=UTF-8")
     public ResponseEntity<String> exporterCsvCandidats(
@@ -169,7 +177,7 @@ public class CandidatureController {
             List<CandidatOffreDto> dtos = candidatureService.listerCandidatsPourRecruteur(id, recruteurId, statut, favoris, scoreMin, tri);
 
             StringBuilder sb = new StringBuilder();
-            sb.append("Nom,Prenom,Filiere,Etablissement,Score,Statut,Date,Email\n");
+            sb.append("Nom,Prenom,Filiere,Etablissement,Score,Statut,Date\n");
             for (CandidatOffreDto c : dtos) {
                 sb.append(escapeCsv(c.nom())).append(",")
                   .append(escapeCsv(c.prenom())).append(",")
@@ -177,8 +185,7 @@ public class CandidatureController {
                   .append(escapeCsv(c.etablissement())).append(",")
                   .append(c.score() != null ? String.format(Locale.ROOT, "%.1f", c.score()) : "").append(",")
                   .append(c.statut() != null ? c.statut().name() : "").append(",")
-                  .append(c.dateCandidature() != null ? c.dateCandidature().toString() : "").append(",")
-                  .append(escapeCsv(c.email())) // Jamais d'email avant acceptation (garanti par c.email() null)
+                  .append(c.dateCandidature() != null ? c.dateCandidature().toString() : "")
                   .append("\n");
             }
 

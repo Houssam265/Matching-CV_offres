@@ -21,8 +21,8 @@ import java.util.Optional;
  *     VUE     → ACCEPTEE | REFUSEE
  *     ACCEPTEE, REFUSEE → définitifs (aucun changement possible)
  *
- * TODO sécurité : changerStatut doit être restreint au recruteur propriétaire de l'offre ;
- *                 listerParEtudiant doit être restreint à l'étudiant connecté ou un Admin.
+ * Accès : changerStatut est réservé au recruteur propriétaire de l'offre et listerParEtudiant
+ * à l'étudiant connecté ou à un Admin (contrôlé par security.ResourceAccess).
  */
 public interface CandidatureService {
 
@@ -37,6 +37,19 @@ public interface CandidatureService {
      * @throws IllegalStateException si l'offre n'est pas ACTIVE, si la date limite est dépassée ou si la candidature existe déjà
      */
     CandidatureDto postuler(Long etudiantId, Long offreId);
+
+    /** Postuler avec un message de motivation facultatif (2000 caractères maximum). */
+    default CandidatureDto postuler(Long etudiantId, Long offreId, String message) {
+        return postuler(etudiantId, offreId);
+    }
+
+    /**
+     * Postuler avec un message et le CV choisi : IMPORTE (PDF déposé) ou GENERE (CV créé depuis le profil).
+     * Une copie du CV est conservée avec la candidature.
+     */
+    default CandidatureDto postuler(Long etudiantId, Long offreId, String message, String cv) {
+        return postuler(etudiantId, offreId, message);
+    }
 
     /**
      * Retourne toutes les candidatures d'un étudiant, triées par date décroissante.

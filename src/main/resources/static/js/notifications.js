@@ -12,6 +12,7 @@
 window.NotificationBell = (() => {
     let currentUserId = null;
     let stompClient = null;
+    let initializedFor = null;
     let isConnected = false;
     let reconnectAttempts = 0;
     let reconnectTimer = null;
@@ -402,7 +403,6 @@ window.NotificationBell = (() => {
                             <span class="notif-time">${esc(timeStr)}</span>
                         </div>
                         <div class="notif-message">${esc(n.message)}</div>
-                        ${['ENTRETIEN_PLANIFIE','ENTRETIEN_MODIFIE'].includes(n.type)?'<button type="button" class="notif-interview-action">Voir mon entretien</button>':''}
                     </div>
                     ${unreadDot}
                 </li>
@@ -450,8 +450,8 @@ window.NotificationBell = (() => {
 
         closeDropdown();
 
-        // Redirection vers le lien
-        if (notification.lien) {
+        // Redirection vers le lien (chemin interne au site uniquement)
+        if (typeof notification.lien === 'string' && /^\/(?![\/\\])/.test(notification.lien)) {
             window.location.href = notification.lien;
         }
     }
@@ -518,6 +518,15 @@ window.NotificationBell = (() => {
                         console.error('[NotificationBell] Erreur de parsing du message:', e);
                     }
                 });
+
+                // Événements d'interface (statuts, messages) : les pages ouvertes s'actualisent sans rechargement.
+                stompClient.subscribe('/user/queue/events', (message) => {
+                    try {
+                        const payload = JSON.parse(message.body);
+                        document.dispatchEvent(new CustomEvent('matchingcv:live', { detail: payload }));
+                    } catch (_) {}
+                });
+                document.dispatchEvent(new CustomEvent('matchingcv:live-connected'));
             }, (error) => {
                 isConnected = false;
                 scheduleReconnect();
@@ -609,6 +618,11 @@ window.NotificationBell = (() => {
             return;
         }
 
+        // Initialisation unique par page : un second appel (auto + manuel) ne rouvre pas de connexion.
+        if (initializedFor === Number(userId)) {
+            return;
+        }
+
         currentUserId = Number(userId);
 
         // Recherche du conteneur dans la navbar
@@ -621,6 +635,7 @@ window.NotificationBell = (() => {
         }
 
         if (container) {
+            initializedFor = currentUserId;
             renderBellDOM(container);
             fetchUnreadCount();
             connectWebSocket();
@@ -646,9 +661,31 @@ window.NotificationBell = (() => {
         onNotification,
         markAllAsRead,
         markAsRead: handleNotificationClick,
-        getUnreadCount: () => unreadCount
+        getUnreadCount: () => unreadCount,
+        isLive: () => isConnected
     };
 })();
+
+/*
+ * Actualisation en direct d'une page : `rafraichir(evenement)` est appelé à chaque événement
+ * temps réel du type demandé, au retour sur l'onglet, et toutes les 30 s si le temps réel est coupé.
+ */
+window.MatchingCVLive = {
+    surveiller(types, rafraichir) {
+        const voulus = new Set([].concat(types));
+        let attente = null;
+        const lancer = detail => {
+            clearTimeout(attente);
+            attente = setTimeout(() => { try { rafraichir(detail || null); } catch (_) {} }, 250);
+        };
+        document.addEventListener('matchingcv:live', e => { if (voulus.has(e.detail?.type)) lancer(e.detail); });
+        document.addEventListener('visibilitychange', () => { if (!document.hidden) lancer(null); });
+        setInterval(() => {
+            if (document.hidden || window.NotificationBell?.isLive?.()) return;
+            lancer(null);
+        }, 30000);
+    }
+};
 
 // Auto-démarrage si l'utilisateur est déjà présent dans la session
 document.addEventListener('DOMContentLoaded', () => {

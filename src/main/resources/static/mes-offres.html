@@ -5,10 +5,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Mes offres d'emploi &amp; stages — Matching CV-Offres</title>
-    <script src="/js/session.js"></script>
-    <script>MatchingCVSession.protect('RECRUTEUR');</script>
-    <script src="https://cdn.jsdelivr.net/npm/sockjs-client@1/dist/sockjs.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/stompjs@2.3.3/lib/stomp.min.js"></script>
+    <script src="/js/session.js" data-protect="RECRUTEUR"></script>
+    <script src="/js/vendor/sockjs-1.6.1.min.js"></script>
+    <script src="/js/vendor/stomp-2.3.3.min.js"></script>
     <link rel="stylesheet" href="/css/style.css">
     <link rel="stylesheet" href="/css/recruteur.css">
     <link rel="stylesheet" href="/css/notifications.css">
@@ -16,8 +15,8 @@
     <script src="/js/notifications.js" defer></script>
     <script src="/js/recruteur.js" defer></script>
     <link rel="stylesheet" href="/css/interface.css" />
-<link rel="stylesheet" href="/css/sidebar.css?v=3"><link rel="stylesheet" href="/css/navigation.css?v=3"></head>
-<body class="has-sidebar" data-page="offres"><script>try{document.body.classList.toggle('sidebar-pinned',localStorage.getItem('matchingcv_sidebar_pinned')!=='false');}catch(e){document.body.classList.add('sidebar-pinned');}document.body.classList.add('navigation-loading');</script>
+<link rel="stylesheet" href="/css/sidebar.css?v=3"><link rel="stylesheet" href="/css/navigation.css?v=3"><link rel="stylesheet" href="/css/theme.css"><link rel="icon" href="/favicon.svg" type="image/svg+xml"></head>
+<body class="has-sidebar" data-page="offres"><script src="/js/shell-boot.js"></script>
 <a class="skip-link" href="#main-content">Aller au contenu</a>
     <!-- BACKDROP OVERLAY SUR MOBILE -->
     <div class="sidebar-backdrop" id="sidebar-backdrop"></div>
@@ -98,7 +97,6 @@
                                 </svg>
                             </span>
                             <span class="sidebar-link-label">Publier une offre</span>
-                            <span class="sidebar-badge-new">Publier</span>
                         </a>
                     </li>
                     <li class="sidebar-item">
@@ -213,7 +211,7 @@
                     </svg>
                     Gestion des opportunités
                 </div>
-                <h1 id="page-title">Mes <span>offres publiées</span></h1>
+                <h1 id="page-title">Mes <span>offres</span></h1>
                 <p>Consultez, filtrez et gérez vos publications d'offres actives ou clôturées.</p>
             </div>
             <div class="recruit-hero-actions">
@@ -257,6 +255,33 @@
                 </svg>
                 <input type="search" id="offres-search" class="recruit-search-input" placeholder="Rechercher par titre, domaine, ville..." aria-label="Rechercher une offre">
             </div>
+        </div>
+
+        <div class="filter-bar" role="group" aria-label="Affiner mes offres">
+            <label class="filter-select"><span class="visually-hidden">Type de contrat</span>
+                <select id="offres-contrat">
+                    <option value="">Tous les contrats</option>
+                    <option value="STAGE">Stage</option>
+                    <option value="ALTERNANCE">Alternance</option>
+                    <option value="CDI">CDI</option>
+                    <option value="CDD">CDD</option>
+                </select></label>
+            <label class="filter-select"><span class="visually-hidden">Candidatures</span>
+                <select id="offres-cands">
+                    <option value="">Toutes les offres</option>
+                    <option value="A_TRAITER">Avec des candidatures à traiter</option>
+                    <option value="AVEC">Avec des candidatures</option>
+                    <option value="SANS">Sans candidature</option>
+                </select></label>
+            <label class="filter-select"><span class="visually-hidden">Trier</span>
+                <select id="offres-tri">
+                    <option value="date">Plus récentes</option>
+                    <option value="candidatures">Plus de candidatures</option>
+                    <option value="atraiter">Plus de candidatures à traiter</option>
+                    <option value="titre">Titre (A → Z)</option>
+                </select></label>
+            <button type="button" class="filter-reset" id="offres-reset" hidden>Effacer les filtres</button>
+            <span class="filter-count" id="offres-count" role="status"></span>
         </div>
 
         <!-- OFFRES LIST -->
@@ -304,5 +329,6 @@
 
     <script src="/js/portal-shell.js"></script><script src="/js/sidebar.js?v=2.0"></script>
     <script src="/js/experience.js" defer></script>
+<script src="/js/profile-photo.js" defer></script>
 </body>
 </html>

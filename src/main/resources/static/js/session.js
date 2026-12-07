@@ -26,13 +26,19 @@ window.MatchingCVSession = (() => {
         window.location.replace(url);
     }
 
+    /** Rôle(s) autorisé(s) : un rôle, plusieurs séparés par des espaces, ou aucun (tout compte connecté). */
+    function allowed(user, role) {
+        const roles = String(role || '').split(/\s+/).filter(Boolean);
+        return roles.length === 0 || roles.includes(user.role);
+    }
+
     function requireSession(role) {
         const user = read();
         if (!user) {
-            redirect(role === 'RECRUTEUR' ? '/login.html?espace=recruteur' : role === 'ETUDIANT' ? '/login.html?espace=utilisateur' : role === 'ADMIN' ? '/admin-login.html' : '/login.html');
+            redirect('/login.html');
             return null;
         }
-        if (role && user.role !== role) {
+        if (!allowed(user, role)) {
             redirect(dashboards[user.role]);
             return null;
         }
@@ -45,7 +51,7 @@ window.MatchingCVSession = (() => {
         fetch('/api/auth/me').then(async response => {
             if (response.status === 401 || response.status === 403) {
                 localStorage.removeItem(storageKey);
-                redirect(role === 'ADMIN' ? '/admin-login.html' : (role === 'RECRUTEUR' ? '/login.html?espace=recruteur' : '/login.html'));
+                redirect('/login.html');
                 return;
             }
             if (!response.ok) return;
@@ -75,8 +81,18 @@ window.MatchingCVSession = (() => {
             if(!response.ok) throw new Error('Déconnexion indisponible. Réessayez.');
         } catch (error) { window.alert(error.message); return; }
         localStorage.removeItem(storageKey);
-        redirect(role === 'RECRUTEUR' ? '/login.html?espace=recruteur' : role === 'ADMIN' ? '/admin-login.html' : '/login.html?espace=utilisateur');
+        redirect('/login.html');
     }
 
     return { read, getUser: read, require: requireSession, protect, logout };
+})();
+
+/*
+ * Protection déclarative des pages privées, sans script intégré :
+ * <script src="/js/session.js" data-protect="ETUDIANT"></script>
+ * (plusieurs rôles séparés par des espaces ; valeur vide = tout compte connecté).
+ */
+(() => {
+    const tag = document.currentScript;
+    if (tag && tag.hasAttribute('data-protect')) window.MatchingCVSession.protect(tag.dataset.protect);
 })();

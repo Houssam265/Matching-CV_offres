@@ -27,9 +27,8 @@ import java.util.Optional;
  * Contrôleur REST exposant les points d'accès de gestion des étudiants et de leur profil.
  * Respecte l'Inversion de Contrôle (IoC) en s'appuyant sur les abstractions injectées via le constructeur.
  *
- * TODO sécurité : restreindre GET /api/etudiants à un rôle ADMIN une fois Spring Security en place.
- * TODO sécurité : pour chaque endpoint /{id}/..., vérifier que {id} correspond à l'étudiant connecté
- *                 (ou à un Admin) avant d'autoriser la modification — non implémentable sans auth.
+ * Accès (security.ResourceAccess) : GET/POST /api/etudiants réservés ADMIN ; chaque endpoint
+ * /{id}/... n'est accessible qu'à l'étudiant {id} lui-même ou à un Admin.
  */
 @RestController
 @RequestMapping("/api/etudiants")
@@ -62,7 +61,7 @@ public class EtudiantController {
 
     /**
      * Récupère la liste de tous les étudiants.
-     * TODO sécurité : restreindre à un rôle ADMIN une fois Spring Security en place.
+     * Réservé ADMIN.
      *
      * @return 200 OK avec la liste des étudiants
      */
@@ -73,7 +72,7 @@ public class EtudiantController {
 
     /**
      * Crée un nouvel étudiant (email, nom, prénom obligatoires).
-     * TODO sécurité : le hachage BCrypt du mot de passe sera ajouté avec Spring Security.
+     * Réservé ADMIN. Le mot de passe est haché en BCrypt par le service.
      *
      * @param etudiant l'entité étudiant reçue dans le corps de la requête (validée)
      * @return 201 CREATED, ou 409 CONFLICT si l'e-mail est déjà utilisé
@@ -86,7 +85,7 @@ public class EtudiantController {
         } catch (EmailDejaUtiliseException e) {
             return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("message", e.getMessage()));
         } catch (Exception e) {
-            return ResponseEntity.badRequest().body(Map.of("message", "Erreur lors de la création : " + e.getMessage()));
+            return ErreursApi.reponse(e, "La création a échoué.");
         }
     }
 
@@ -105,6 +104,16 @@ public class EtudiantController {
         }
     }
 
+    /** Texte facultatif du corps de requête (null si absent), espaces retirés, longueur bornée. */
+    private static String champTexte(Map<String, Object> body, String cle, String libelle, int max) {
+        Object valeur = body.get(cle);
+        if (valeur == null) return null;
+        if (!(valeur instanceof String texte)) throw new IllegalArgumentException(libelle + " doit être un texte.");
+        String propre = texte.strip();
+        if (propre.length() > max) throw new IllegalArgumentException(libelle + " ne peut pas dépasser " + max + " caractères.");
+        return propre;
+    }
+
     /**
      * Met à jour les informations du profil de l'étudiant (prénom, nom, filière, établissement).
      */
@@ -112,26 +121,30 @@ public class EtudiantController {
     public ResponseEntity<?> mettreAJour(@PathVariable Long id, @RequestBody Map<String, Object> body) {
         try {
             Etudiant etudiant = etudiantService.trouverParId(id);
-            if (body.containsKey("prenom") && body.get("prenom") != null) {
-                etudiant.setPrenom(((String) body.get("prenom")).trim());
+            String prenom = champTexte(body, "prenom", "Le prénom", 100);
+            String nom = champTexte(body, "nom", "Le nom", 100);
+            if (prenom != null) {
+                if (prenom.isEmpty()) throw new IllegalArgumentException("Le prénom est obligatoire.");
+                etudiant.setPrenom(prenom);
             }
-            if (body.containsKey("nom") && body.get("nom") != null) {
-                etudiant.setNom(((String) body.get("nom")).trim());
+            if (nom != null) {
+                if (nom.isEmpty()) throw new IllegalArgumentException("Le nom est obligatoire.");
+                etudiant.setNom(nom);
             }
             if (body.containsKey("filiere")) {
-                Object f = body.get("filiere");
-                etudiant.setFiliere(f != null ? ((String) f).trim() : null);
+                String filiere = champTexte(body, "filiere", "La filière", 100);
+                etudiant.setFiliere(filiere == null || filiere.isEmpty() ? null : filiere);
             }
             if (body.containsKey("etablissement")) {
-                Object e = body.get("etablissement");
-                etudiant.setEtablissement(e != null ? ((String) e).trim() : null);
+                String etablissement = champTexte(body, "etablissement", "L'établissement", 150);
+                etudiant.setEtablissement(etablissement == null || etablissement.isEmpty() ? null : etablissement);
             }
             Etudiant sauve = etudiantService.sauvegarder(etudiant);
             return ResponseEntity.ok(sauve);
         } catch (EntityNotFoundException e) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("message", e.getMessage()));
         } catch (Exception e) {
-            return ResponseEntity.badRequest().body(Map.of("message", "Erreur lors de la mise à jour : " + e.getMessage()));
+            return ErreursApi.reponse(e, "La mise à jour a échoué.");
         }
     }
 
@@ -141,7 +154,6 @@ public class EtudiantController {
 
     /**
      * Retourne la liste personnelle des compétences de l'étudiant avec statistiques d'utilisation.
-     * // TODO sécurité : vérifier que {id} correspond à l'étudiant connecté (ou ADMIN).
      */
     @GetMapping("/{id}/competences")
     public ResponseEntity<?> listerCompetences(@PathVariable Long id) {
@@ -156,7 +168,6 @@ public class EtudiantController {
     /**
      * Ajoute une compétence à la liste personnelle de l'étudiant.
      * Accepte soit {"competenceId": 42} soit {"nouvelleCompetence": "Rust", "categorie": "Backend"}.
-     * // TODO sécurité : vérifier que {id} correspond à l'étudiant connecté (ou ADMIN).
      *
      * @param id      identifiant de l'étudiant
      * @param request corps de la requête
@@ -175,14 +186,13 @@ public class EtudiantController {
         } catch (CompetenceDejaExistanteException e) {
             return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("message", e.getMessage()));
         } catch (Exception e) {
-            return ResponseEntity.badRequest().body(Map.of("message", e.getMessage()));
+            return ErreursApi.reponse(e, "L'opération n'a pas pu aboutir.");
         }
     }
 
     /**
      * Retire une compétence de la liste personnelle de l'étudiant et la détache de ses projets/expériences.
      * Ne supprime jamais la compétence du dictionnaire.
-     * // TODO sécurité : vérifier que {id} correspond à l'étudiant connecté (ou ADMIN).
      */
     @DeleteMapping("/{id}/competences/{competenceId}")
     public ResponseEntity<?> retirerCompetence(@PathVariable Long id,
@@ -193,13 +203,12 @@ public class EtudiantController {
         } catch (EntityNotFoundException e) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("message", e.getMessage()));
         } catch (Exception e) {
-            return ResponseEntity.badRequest().body(Map.of("message", e.getMessage()));
+            return ErreursApi.reponse(e, "L'opération n'a pas pu aboutir.");
         }
     }
 
     /**
      * Suggère des compétences pour l'autocomplétion (8 résultats max).
-     * // TODO sécurité : vérifier que {id} correspond à l'étudiant connecté (ou ADMIN).
      */
     @GetMapping("/{id}/competences/suggestions")
     public ResponseEntity<?> suggererCompetences(@PathVariable Long id,
@@ -210,7 +219,7 @@ public class EtudiantController {
         } catch (EntityNotFoundException e) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("message", e.getMessage()));
         } catch (Exception e) {
-            return ResponseEntity.badRequest().body(Map.of("message", e.getMessage()));
+            return ErreursApi.reponse(e, "L'opération n'a pas pu aboutir.");
         }
     }
 
@@ -281,7 +290,7 @@ public class EtudiantController {
         } catch (CompetenceDejaExistanteException e) {
             return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("message", e.getMessage()));
         } catch (Exception e) {
-            return ResponseEntity.badRequest().body(Map.of("message", e.getMessage()));
+            return ErreursApi.reponse(e, "L'opération n'a pas pu aboutir.");
         }
     }
 
@@ -383,7 +392,7 @@ public class EtudiantController {
         } catch (EntityNotFoundException e) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("message", e.getMessage()));
         } catch (Exception e) {
-            return ResponseEntity.badRequest().body(Map.of("message", e.getMessage()));
+            return ErreursApi.reponse(e, "L'opération n'a pas pu aboutir.");
         }
     }
 
@@ -432,7 +441,7 @@ public class EtudiantController {
         } catch (EntityNotFoundException e) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("message", e.getMessage()));
         } catch (Exception e) {
-            return ResponseEntity.badRequest().body(Map.of("message", e.getMessage()));
+            return ErreursApi.reponse(e, "L'opération n'a pas pu aboutir.");
         }
     }
 
@@ -484,7 +493,7 @@ public class EtudiantController {
         } catch (EntityNotFoundException e) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("message", e.getMessage()));
         } catch (Exception e) {
-            return ResponseEntity.badRequest().body(Map.of("message", e.getMessage()));
+            return ErreursApi.reponse(e, "L'opération n'a pas pu aboutir.");
         }
     }
 
@@ -574,7 +583,7 @@ public class EtudiantController {
         } catch (EntityNotFoundException e) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("message", e.getMessage()));
         } catch (Exception e) {
-            return ResponseEntity.badRequest().body(Map.of("message", "Erreur lors du calcul des recommandations : " + e.getMessage()));
+            return ErreursApi.reponse(e, "Les recommandations sont indisponibles pour le moment.");
         }
     }
 
@@ -587,12 +596,12 @@ public class EtudiantController {
             @PathVariable Long offreId
     ) {
         try {
-            com.gi3.matchingcv.dto.MatchingDetailDto detail = matchingService.calculerScore(id, offreId);
+            com.gi3.matchingcv.dto.MatchingDetailDto detail = matchingService.calculerScore(id, offreId).pourCandidat();
             return ResponseEntity.ok(detail);
         } catch (EntityNotFoundException e) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("message", e.getMessage()));
         } catch (Exception e) {
-            return ResponseEntity.badRequest().body(Map.of("message", "Erreur lors du calcul du score : " + e.getMessage()));
+            return ErreursApi.reponse(e, "Le score est indisponible pour le moment.");
         }
     }
 }

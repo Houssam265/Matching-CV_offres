@@ -33,8 +33,8 @@ window.MatchingCVSidebar = (() => {
                     while (profilePill.firstChild) profileLink.append(profilePill.firstChild);
                     profilePill.replaceWith(profileLink);
                 }
-                profileLink.href = '/dashboard-etudiant.html?open=profil';
-                const label = 'Mon profil';
+                profileLink.href = '/mon-compte.html';
+                const label = 'Mon compte';
                 profileLink.title = label;
                 profileLink.setAttribute('aria-label', label);
             }
@@ -183,6 +183,8 @@ window.MatchingCVSidebar = (() => {
         const notifLink = document.querySelector('a[href="/notifications.html"].sidebar-link');
         if (pill) {
             pill.textContent = count > 9 ? '9+' : String(count);
+            // Aucun badge « 0 » : le compteur n'apparaît que s'il y a des notifications non lues.
+            pill.hidden = !(count > 0);
             pill.style.removeProperty('display');
         }
         if (notifLink) {

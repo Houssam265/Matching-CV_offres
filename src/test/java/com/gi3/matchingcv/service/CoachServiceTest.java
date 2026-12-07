@@ -205,7 +205,7 @@ class CoachServiceTest {
             recs.add(new OffreRecommandeeDto(
                     o.getId(), o.getTitre(), "Desc", "IT", "Casablanca",
                     TypeContrat.CDI, StatutOffre.ACTIVE, java.time.LocalDateTime.now(), "Entreprise " + i,
-                    10.0, true, det, Collections.emptyList()
+                    10.0, true, det, Collections.emptyList(), null
             ));
         }
 

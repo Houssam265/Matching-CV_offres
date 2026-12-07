@@ -1,1 +1,46 @@
-<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Récupération du compte — MatchingCV</title><script src="/js/api-client.js"></script><link rel="stylesheet" href="/css/style.css"><link rel="stylesheet" href="/css/interface.css"><link rel="stylesheet" href="/css/account.css"></head><body><main class="account-main"><a href="/login.html">Retour à la connexion</a><section class="account-card"><h1>Retrouvez votre accès</h1><p id="recovery-status" role="status"></p><form id="recovery-form"><label id="email-label">Adresse email<input name="email" type="email" autocomplete="email"></label><label id="password-label" hidden>Nouveau mot de passe<input name="motDePasse" type="password" minlength="10" maxlength="72" autocomplete="new-password"></label><button id="recovery-submit">Recevoir un lien</button></form></section></main><script src="/js/recovery.js"></script></body></html>
+<!doctype html>
+<html lang="fr">
+<head>
+ <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+ <title>Récupération du compte — MatchingCV</title>
+ <meta name="description" content="Réinitialisez votre mot de passe MatchingCV.">
+ <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+ <link rel="manifest" href="/site.webmanifest"><meta name="theme-color" content="#1f6f47">
+ <script src="/js/api-client.js"></script>
+ <script src="/js/auth-extras.js"></script>
+ <link rel="stylesheet" href="/css/public.css">
+</head>
+<body class="public login-page">
+ <a class="skip-link" href="#main-content">Aller au contenu</a>
+ <header class="site-header">
+  <div class="wrap">
+   <a class="brand" href="/index.html" aria-label="MatchingCV, accueil"><svg class="brand-logo" width="30" height="30" viewBox="0 0 28 28" fill="none" aria-hidden="true"><circle cx="14" cy="14" r="13" stroke="url(#lg-site)" stroke-width="2"/><path d="M8 14l4 4 8-8" stroke="url(#lg-site)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><defs><linearGradient id="lg-site" x1="0" y1="0" x2="28" y2="28" gradientUnits="userSpaceOnUse"><stop stop-color="#2e9c65"/><stop offset="1" stop-color="#1f6f47"/></linearGradient></defs></svg><span class="brand-name">Matching<b>CV</b></span></a>
+   <nav class="site-nav" aria-label="Navigation principale">
+    <a class="link" href="/index.html">Accueil</a>
+    <a class="link" href="/index.html#comment">Comment ça marche</a>
+    <a class="link" href="/index.html#recruteurs">Recruteurs</a>
+    <a class="btn btn-ghost" href="/login.html">Se connecter</a>
+    <a class="btn btn-primary" href="/register.html?espace=utilisateur">Créer un compte</a>
+   </nav>
+  </div>
+ </header>
+ <main id="main-content" class="login-shell">
+  <section class="login-card">
+   <h1>Retrouvez votre accès</h1>
+   <p class="login-sub">Saisissez votre adresse email : nous vous enverrons un code à 6 chiffres pour choisir un nouveau mot de passe.</p>
+   <p id="recovery-status" class="recovery-status" role="status" aria-live="polite"></p>
+   <form id="recovery-form">
+    <label id="email-label" class="field"><span class="visually-hidden">Adresse email</span><input class="auth-input" name="email" type="email" autocomplete="email" placeholder="Adresse email" required></label>
+    <label id="code-label" class="field" hidden><span class="visually-hidden">Code reçu par email</span><input class="auth-input code-input" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="Code à 6 chiffres"></label>
+    <label id="password-label" class="field" hidden><span class="visually-hidden">Nouveau mot de passe</span><input class="auth-input" name="motDePasse" type="password" minlength="10" maxlength="72" autocomplete="new-password" placeholder="Nouveau mot de passe"></label>
+    <label id="confirmation-label" class="field" hidden><span class="visually-hidden">Confirmer le mot de passe</span><input class="auth-input" name="confirmation" type="password" maxlength="72" autocomplete="new-password" placeholder="Confirmer le mot de passe"></label>
+    <button id="recovery-submit" type="submit" class="auth-submit-btn">Recevoir un code</button>
+    <div id="recovery-extra" class="code-actions" hidden><button type="button" class="code-link" id="recovery-resend">Renvoyer le code</button><button type="button" class="code-link" id="recovery-change">Changer d’adresse</button></div>
+   </form>
+   <a class="login-forgot" href="/login.html">Retour à la connexion</a>
+  </section>
+  <div class="login-card login-signup">Pas encore de compte ? <a href="/register.html?espace=utilisateur">Inscrivez-vous</a></div>
+ </main>
+ <script src="/js/recovery.js"></script>
+</body>
+</html>

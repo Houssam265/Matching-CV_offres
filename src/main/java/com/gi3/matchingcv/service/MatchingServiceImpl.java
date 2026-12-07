@@ -11,15 +11,30 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.*;
+import java.util.stream.Collectors;
 
 @Service
-@Transactional(readOnly = true)
+// noRollbackFor : un calcul de score qui échoue ne doit pas annuler la transaction appelante (ex. candidature).
+@Transactional(readOnly = true, noRollbackFor = Exception.class)
 public class MatchingServiceImpl implements MatchingService {
 
     private final EtudiantRepository etudiantRepository;
     private final OffreRepository offreRepository;
     private final ProjetRepository projetRepository;
     private final ExperienceProfessionnelleRepository experienceRepository;
+    private CertificationRepository certificationRepository;
+
+    /** Certifications : preuve supplémentaire d'une compétence (facultatif pour les tests unitaires). */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setCertificationRepository(CertificationRepository certificationRepository) {
+        this.certificationRepository = certificationRepository;
+    }
+
+    private List<Certification> certifications(Long etudiantId) {
+        if (certificationRepository == null || etudiantId == null) return List.of();
+        return certificationRepository.findByEtudiantIdOrderByDateObtentionDesc(etudiantId).stream()
+                .filter(Certification::estValide).toList();
+    }
 
     public MatchingServiceImpl(
             EtudiantRepository etudiantRepository,
@@ -50,11 +65,11 @@ public class MatchingServiceImpl implements MatchingService {
         List<Projet> projets = projetRepository.findByEtudiantId(etudiantId);
         List<ExperienceProfessionnelle> experiences = experienceRepository.findByEtudiantId(etudiantId);
 
-        return calculerScoreAvecContexte(etudiant, offre, projets, experiences);
+        return calculerScoreAvecContexte(etudiant, offre, projets, experiences, certifications(etudiantId));
     }
 
     private MatchingDetailDto calculerScoreAvecContexte(Etudiant etudiant, Offre offre,
-            List<Projet> projets, List<ExperienceProfessionnelle> experiences) {
+            List<Projet> projets, List<ExperienceProfessionnelle> experiences, List<Certification> certifs) {
         Long etudiantId=etudiant.getId();
         Long offreId=offre.getId();
 
@@ -112,8 +127,17 @@ public class MatchingServiceImpl implements MatchingService {
                 provenanceLabel = String.format(Locale.ROOT, "Expérience (%.1f mois)", maxDureeMois);
                 // N = 0.8 + 0.2 * min(1, duree_en_mois / 60) — durée en jours / 30,44
                 niveau = 0.8 + 0.2 * Math.min(1.0, maxDureeMois / 60.0);
+            } else if (certifs.stream().flatMap(x -> x.getCompetences().stream())
+                    .anyMatch(c -> correspond(c, compOffre) && c.getStatut() == StatutCompetence.VALIDEE)) {
+                // 2. Certification en cours de validité : preuve plus forte qu'un projet, moins qu'une expérience
+                possedee = true;
+                provenance = "CERTIFICATION";
+                provenanceLabel = certifs.stream()
+                        .filter(x -> x.getCompetences().stream().anyMatch(c -> correspond(c, compOffre)))
+                        .findFirst().map(x -> "Certification (" + x.getNom() + ")").orElse("Certification");
+                niveau = 0.75;
             } else {
-                // 2. Vérifier si présente dans un projet avec statut VALIDEE
+                // 3. Vérifier si présente dans un projet avec statut VALIDEE
                 boolean dansProjet = projets.stream()
                         .flatMap(p -> p.getCompetences().stream())
                         .anyMatch(c -> correspond(c, compOffre) && c.getStatut() == StatutCompetence.VALIDEE);
@@ -131,7 +155,7 @@ public class MatchingServiceImpl implements MatchingService {
                     if (dansListePerso) {
                         possedee = true;
                         provenance = "DECLARATIF";
-                        provenanceLabel = "Liste personnelle seule";
+                        provenanceLabel = "Déclarée seulement";
                         niveau = 0.4;
                     } else {
                         // 4. Vérifier si l'étudiant l'a mais avec statut EN_ATTENTE ou REJETEE
@@ -285,15 +309,17 @@ public class MatchingServiceImpl implements MatchingService {
         Etudiant profil = etudiantRepository.findById(etudiantId).orElseThrow();
         List<Projet> projets = projetRepository.findByEtudiantId(etudiantId);
         List<ExperienceProfessionnelle> experiences = experienceRepository.findByEtudiantId(etudiantId);
+        List<Certification> certifs = certifications(etudiantId);
 
         return offresActives.stream()
-                .filter(o -> o.getRecruteur() == null || o.getRecruteur().isActif())
+                .filter(o -> o.getRecruteur() == null || o.getRecruteur().isActive())
+                .filter(o -> o.getDateLimite() == null || o.getDateLimite().isAfter(java.time.LocalDateTime.now()))
                 .filter(o -> correspondFiltreTexte(o.getDomaine(), domaine))
                 .filter(o -> correspondFiltreTexte(o.getLocalisation(), localisation))
                 .filter(o -> typeContrat == null || o.getTypeContrat() == typeContrat)
                 .map(o -> {
-                    MatchingDetailDto detail = calculerScoreAvecContexte(profil, o, projets, experiences);
-                    OffreDto dto = OffreDto.from(o);
+                    MatchingDetailDto detail = calculerScoreAvecContexte(profil, o, projets, experiences, certifs).pourCandidat();
+                    OffreDto dto = OffreDto.publique(o);
                     return new OffreRecommandeeDto(
                             o.getId(),
                             o.getTitre(),
@@ -307,7 +333,8 @@ public class MatchingServiceImpl implements MatchingService {
                             detail.score(),
                             detail.scoreDisponible(),
                             detail,
-                            dto.competences()
+                            dto.competences(),
+                            o.getDateLimite()
                     );
                 })
                 .sorted(Comparator
@@ -321,14 +348,62 @@ public class MatchingServiceImpl implements MatchingService {
         return recommanderOffres(etudiantId, new OffreFiltreDto(domaine, localisation, typeContrat));
     }
 
+    @Override
+    public Map<Long, MatchingDetailDto> calculerScoresPourOffre(Long offreId) {
+        if (offreId == null) {
+            throw new IllegalArgumentException("L'identifiant de l'offre est obligatoire.");
+        }
+        Offre offre = offreRepository.findById(offreId)
+                .orElseThrow(() -> new EntityNotFoundException("Offre introuvable avec l'identifiant : " + offreId));
+
+        Map<Long, List<Projet>> projetsParEtudiant = projetRepository.findAll().stream()
+                .filter(p -> p.getEtudiant() != null)
+                .collect(Collectors.groupingBy(p -> p.getEtudiant().getId()));
+        Map<Long, List<ExperienceProfessionnelle>> experiencesParEtudiant = experienceRepository.findAll().stream()
+                .filter(e -> e.getEtudiant() != null)
+                .collect(Collectors.groupingBy(e -> e.getEtudiant().getId()));
+
+        Map<Long, MatchingDetailDto> resultats = new LinkedHashMap<>();
+        for (Etudiant etudiant : etudiantRepository.findAll()) {
+            if (!etudiant.isActif()) {
+                continue; // comptes suspendus ou désactivés : aucune notification
+            }
+            resultats.put(etudiant.getId(), calculerScoreAvecContexte(etudiant, offre,
+                    projetsParEtudiant.getOrDefault(etudiant.getId(), List.of()),
+                    experiencesParEtudiant.getOrDefault(etudiant.getId(), List.of()),
+                    certifications(etudiant.getId())));
+        }
+        return resultats;
+    }
+
+    /**
+     * Deux compétences correspondent si elles ont le même identifiant, ou si le nom normalisé
+     * ou l'un des synonymes de l'une correspond au nom normalisé ou à un synonyme de l'autre.
+     */
     private boolean correspond(Competence c1, Competence c2) {
         if (c1 == null || c2 == null) return false;
         if (c1.getId() != null && c2.getId() != null && c1.getId().equals(c2.getId())) {
             return true;
         }
-        String n1 = c1.getNomNormalise() != null ? c1.getNomNormalise() : Competence.normaliserNom(c1.getNom());
-        String n2 = c2.getNomNormalise() != null ? c2.getNomNormalise() : Competence.normaliserNom(c2.getNom());
-        return n1 != null && n1.equalsIgnoreCase(n2);
+        Set<String> formes1 = formesNormalisees(c1);
+        return !formes1.isEmpty() && !Collections.disjoint(formes1, formesNormalisees(c2));
+    }
+
+    private Set<String> formesNormalisees(Competence c) {
+        Set<String> formes = new HashSet<>();
+        String nom = c.getNomNormalise() != null ? c.getNomNormalise() : Competence.normaliserNom(c.getNom());
+        if (nom != null && !nom.isBlank()) {
+            formes.add(nom.toLowerCase(Locale.ROOT));
+        }
+        if (c.getSynonymes() != null) {
+            for (String synonyme : c.getSynonymes()) {
+                String normalise = Competence.normaliserNom(synonyme);
+                if (normalise != null && !normalise.isBlank()) {
+                    formes.add(normalise);
+                }
+            }
+        }
+        return formes;
     }
 
     private double calculerDureeMois(ExperienceProfessionnelle exp) {

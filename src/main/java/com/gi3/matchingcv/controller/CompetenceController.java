@@ -87,18 +87,16 @@ public class CompetenceController {
         } catch (CompetenceDejaExistanteException e) {
             return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("message", e.getMessage()));
         } catch (Exception e) {
-            return ResponseEntity.badRequest().body(Map.of("message", "Erreur lors de la création : " + e.getMessage()));
+            return ErreursApi.reponse(e, "La création a échoué.");
         }
     }
 
     /**
      * Supprime une compétence du référentiel par son identifiant unique.
-     * // TODO sécurité : réservé ADMIN.
      *
      * @param id identifiant de la compétence à supprimer
      * @return 204 NO CONTENT si succès, 404 NOT FOUND si inexistante, 409 CONFLICT si utilisée, ou 400 BAD REQUEST en cas d'erreur
      */
-    // TODO sécurité : réservé ADMIN
     @DeleteMapping("/{id}")
     public ResponseEntity<?> supprimer(@PathVariable Long id) {
         try {
@@ -109,7 +107,7 @@ public class CompetenceController {
         } catch (CompetenceUtiliseeException e) {
             return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("message", e.getMessage()));
         } catch (Exception e) {
-            return ResponseEntity.badRequest().body(Map.of("message", "Erreur lors de la suppression : " + e.getMessage()));
+            return ErreursApi.reponse(e, "La suppression a échoué.");
         }
     }
 
@@ -133,14 +131,13 @@ public class CompetenceController {
         } catch (CompetenceDejaExistanteException e) {
             return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("message", e.getMessage()));
         } catch (Exception e) {
-            return ResponseEntity.badRequest().body(Map.of("message", "Erreur lors de la proposition : " + e.getMessage()));
+            return ErreursApi.reponse(e, "La proposition n'a pas pu être enregistrée.");
         }
     }
 
     /**
      * Valide une compétence en attente (réservé ADMIN).
      */
-    // TODO sécurité : réservé ADMIN
     @PatchMapping("/{id}/valider")
     public ResponseEntity<?> valider(@PathVariable Long id) {
         try {
@@ -149,14 +146,13 @@ public class CompetenceController {
         } catch (EntityNotFoundException e) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("message", e.getMessage()));
         } catch (Exception e) {
-            return ResponseEntity.badRequest().body(Map.of("message", "Erreur lors de la validation : " + e.getMessage()));
+            return ErreursApi.reponse(e, "La validation a échoué.");
         }
     }
 
     /**
      * Rejette une compétence en attente (réservé ADMIN).
      */
-    // TODO sécurité : réservé ADMIN
     @PatchMapping("/{id}/rejeter")
     public ResponseEntity<?> rejeter(@PathVariable Long id) {
         try {
@@ -165,7 +161,7 @@ public class CompetenceController {
         } catch (EntityNotFoundException e) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("message", e.getMessage()));
         } catch (Exception e) {
-            return ResponseEntity.badRequest().body(Map.of("message", "Erreur lors du rejet : " + e.getMessage()));
+            return ErreursApi.reponse(e, "Le rejet a échoué.");
         }
     }
 }

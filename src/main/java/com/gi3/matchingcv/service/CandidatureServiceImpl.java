@@ -37,6 +37,18 @@ public class CandidatureServiceImpl implements CandidatureService {
     private final ProjetRepository      projetRepository;
     private final ExperienceProfessionnelleRepository experienceRepository;
     private final org.springframework.context.ApplicationEventPublisher eventPublisher;
+    private SuiviCandidatureService suivi;
+    private CandidatureCvService cvs;
+
+    @Autowired(required = false)
+    public void setSuivi(SuiviCandidatureService suivi) { this.suivi = suivi; }
+
+    @Autowired(required = false)
+    public void setCvs(CandidatureCvService cvs) { this.cvs = cvs; }
+
+    private void tracer(Candidature c, StatutCandidature statut, String acteur, String commentaire) {
+        if (suivi != null) suivi.enregistrer(c, statut, acteur, commentaire);
+    }
 
     public CandidatureServiceImpl(CandidatureRepository candidatureRepository,
                                   EtudiantRepository etudiantRepository,
@@ -78,6 +90,21 @@ public class CandidatureServiceImpl implements CandidatureService {
     @Override
     @Transactional
     public CandidatureDto postuler(Long etudiantId, Long offreId) {
+        return postuler(etudiantId, offreId, null);
+    }
+
+    @Override
+    @Transactional
+    public CandidatureDto postuler(Long etudiantId, Long offreId, String message) {
+        return postuler(etudiantId, offreId, message, null);
+    }
+
+    @Override
+    @Transactional
+    public CandidatureDto postuler(Long etudiantId, Long offreId, String message, String cv) {
+        if (message != null && message.strip().length() > 2000) {
+            throw new IllegalArgumentException("Le message ne peut pas dépasser 2000 caractères.");
+        }
         Etudiant etudiant = etudiantRepository.findById(etudiantId)
                 .orElseThrow(() -> new EntityNotFoundException("Étudiant introuvable : " + etudiantId));
 
@@ -88,13 +115,27 @@ public class CandidatureServiceImpl implements CandidatureService {
             throw new IllegalStateException("Impossible de postuler : l'offre n'est plus active.");
         }
 
+        // Une offre dont le recruteur est suspendu ou supprimé n'est plus publiée.
+        if (offre.getRecruteur() == null || !offre.getRecruteur().isActive()) {
+            throw new IllegalStateException("Impossible de postuler : l'offre n'est plus active.");
+        }
+
+        if (!etudiant.isActive()) {
+            throw new IllegalStateException("Votre compte est désactivé : vous ne pouvez pas postuler.");
+        }
+
         if (offre.getDateLimite() != null && LocalDateTime.now().isAfter(offre.getDateLimite())) {
             throw new IllegalStateException("Impossible de postuler : la date limite de candidature est dépassée.");
         }
 
-        if (candidatureRepository.existsByEtudiantIdAndOffreId(etudiantId, offreId)) {
-            throw new IllegalStateException("Vous avez déjà postulé à cette offre.");
+        Optional<Candidature> existante = candidatureRepository.findByEtudiantIdAndOffreId(etudiantId, offreId);
+        if (existante.isPresent()) {
+            throw new IllegalStateException(existante.get().getStatut() == StatutCandidature.RETIREE
+                    ? "Vous avez déjà postulé à cette offre puis retiré votre candidature : il n'est pas possible de postuler à nouveau."
+                    : "Vous avez déjà postulé à cette offre.");
         }
+
+        String choixCv = cvs != null ? cvs.verifierChoix(etudiantId, cv) : null;
 
         // Snapshoter le score calculé au moment de la candidature (peut être null si indisponible)
         Double score = null;
@@ -112,8 +153,11 @@ public class CandidatureServiceImpl implements CandidatureService {
         cand.setOffre(offre);
         cand.setScore(score);
         cand.setStatut(StatutCandidature.ENVOYEE);
+        if (message != null && !message.isBlank()) cand.setMessage(message.strip());
 
         Candidature saved = candidatureRepository.save(cand);
+        if (cvs != null) cvs.copier(saved, choixCv);
+        tracer(saved, StatutCandidature.ENVOYEE, SuiviCandidatureService.CANDIDAT, null);
 
         if (eventPublisher != null) {
             eventPublisher.publishEvent(new com.gi3.matchingcv.event.CandidatureCreeeEvent(
@@ -128,7 +172,7 @@ public class CandidatureServiceImpl implements CandidatureService {
             ));
         }
 
-        return CandidatureDto.from(saved);
+        return CandidatureDto.from(saved).avecCv(choixCv);
     }
 
     // ──────────────────────────────────────────────────────────
@@ -142,7 +186,10 @@ public class CandidatureServiceImpl implements CandidatureService {
         }
         return candidatureRepository.findByEtudiantIdOrderByDateCandidatureDesc(etudiantId)
                 .stream()
-                .map(CandidatureDto::from)
+                .map(c -> {
+                    CandidatureDto dto = CandidatureDto.from(c);
+                    return cvs == null ? dto : cvs.lire(c.getId()).map(x -> dto.avecCv(x.getSource())).orElse(dto);
+                })
                 .toList();
     }
 
@@ -171,9 +218,7 @@ public class CandidatureServiceImpl implements CandidatureService {
         Set<StatutCandidature> cibles = TRANSITIONS.getOrDefault(actuel, Set.of());
 
         if (!cibles.contains(nouveauStatut)) {
-            throw new IllegalStateException(
-                    String.format("Transition refusée : %s → %s. Statut actuel : %s, transitions autorisées : %s.",
-                            actuel, nouveauStatut, actuel, cibles));
+            throw new IllegalStateException(messageTransitionRefusee(actuel, nouveauStatut));
         }
 
         cand.setStatut(nouveauStatut);
@@ -181,6 +226,13 @@ public class CandidatureServiceImpl implements CandidatureService {
             cand.setDateTraitement(LocalDateTime.now());
         }
         Candidature saved = candidatureRepository.save(cand);
+
+        if (actuel != nouveauStatut) {
+            boolean decision = nouveauStatut == StatutCandidature.ACCEPTEE || nouveauStatut == StatutCandidature.REFUSEE;
+            tracer(saved, nouveauStatut,
+                    nouveauStatut == StatutCandidature.RETIREE ? SuiviCandidatureService.CANDIDAT : SuiviCandidatureService.RECRUTEUR,
+                    decision ? saved.getMessageRecruteur() : null);
+        }
 
         if (eventPublisher != null && actuel != nouveauStatut) {
             eventPublisher.publishEvent(new com.gi3.matchingcv.event.CandidatureStatutChangeEvent(
@@ -195,6 +247,18 @@ public class CandidatureServiceImpl implements CandidatureService {
         }
 
         return CandidatureDto.from(saved);
+    }
+
+    /** Message compréhensible pour l'utilisateur quand une action n'est plus possible. */
+    static String messageTransitionRefusee(StatutCandidature actuel, StatutCandidature cible) {
+        if (actuel == StatutCandidature.RETIREE) return "Le candidat a retiré cette candidature : elle ne peut plus être modifiée.";
+        if (actuel == StatutCandidature.ACCEPTEE || actuel == StatutCandidature.REFUSEE) {
+            return cible == StatutCandidature.RETIREE
+                    ? "Le recruteur a déjà rendu sa décision : cette candidature ne peut plus être retirée."
+                    : "Une décision finale a déjà été enregistrée pour cette candidature.";
+        }
+        if (cible == StatutCandidature.VUE) return "Cette candidature a déjà été consultée.";
+        return "Cette action n'est pas possible pour une candidature à ce stade.";
     }
 
     // ──────────────────────────────────────────────────────────
@@ -227,7 +291,6 @@ public class CandidatureServiceImpl implements CandidatureService {
         Offre offre = offreRepository.findById(offreId)
                 .orElseThrow(() -> new EntityNotFoundException("Offre introuvable : " + offreId));
 
-        // TODO sécurité côté serveur : seul le recruteur propriétaire de l'offre lit ou modifie ses candidats, notes et favoris.
         if (offre.getRecruteur() == null || !Objects.equals(offre.getRecruteur().getId(), recruteurId)) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Accès refusé : cette offre appartient à un autre recruteur.");
         }
@@ -259,7 +322,6 @@ public class CandidatureServiceImpl implements CandidatureService {
                 .orElseThrow(() -> new EntityNotFoundException("Candidature introuvable : " + candidatureId));
 
         Offre offre = cand.getOffre();
-        // TODO sécurité côté serveur : seul le recruteur propriétaire de l'offre lit ou modifie ses candidats, notes et favoris.
         if (offre.getRecruteur() == null || !Objects.equals(offre.getRecruteur().getId(), recruteurId)) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Accès refusé : cette offre appartient à un autre recruteur.");
         }
@@ -272,6 +334,7 @@ public class CandidatureServiceImpl implements CandidatureService {
                 cand.setDateTraitement(LocalDateTime.now());
             }
             cand = candidatureRepository.save(cand);
+            tracer(cand, StatutCandidature.VUE, SuiviCandidatureService.RECRUTEUR, null);
             if (eventPublisher != null) {
                 eventPublisher.publishEvent(new com.gi3.matchingcv.event.CandidatureStatutChangeEvent(
                         cand.getId(),
@@ -309,9 +372,6 @@ public class CandidatureServiceImpl implements CandidatureService {
             scoreModifie = true;
         }
 
-        // L'email du candidat n'est affiché qu'une fois la candidature ACCEPTEE. Jamais de motDePasse.
-        String email = (cand.getStatut() == StatutCandidature.ACCEPTEE) ? etudiant.getEmail() : null;
-
         List<Projet> projets = (projetRepository != null) ? projetRepository.findByEtudiantId(etudiant.getId()) : List.of();
         List<ExperienceProfessionnelle> experiences = (experienceRepository != null) ? experienceRepository.findByEtudiantId(etudiant.getId()) : List.of();
 
@@ -341,7 +401,6 @@ public class CandidatureServiceImpl implements CandidatureService {
                 etudiant.getPrenom(),
                 etudiant.getFiliere(),
                 etudiant.getEtablissement(),
-                email,
                 cand.getStatut(),
                 cand.getDateCandidature(),
                 scoreCandidature,
@@ -353,7 +412,9 @@ public class CandidatureServiceImpl implements CandidatureService {
                 expsDto,
                 cand.getFavori() != null ? cand.getFavori() : false,
                 cand.getNoteInterne(),
-                cand.getMessage()
+                cand.getMessage(),
+                cand.getMessageRecruteur(),
+                cvs == null ? null : cvs.lire(cand.getId()).map(CandidatureCv::getSource).orElse(null)
         );
     }
 
@@ -399,13 +460,13 @@ public class CandidatureServiceImpl implements CandidatureService {
                 .orElseThrow(() -> new EntityNotFoundException("Candidature introuvable : " + candidatureId));
 
         Offre offre = cand.getOffre();
-        // TODO sécurité côté serveur : seul le recruteur propriétaire de l'offre lit ou modifie ses candidats, notes et favoris.
         if (offre.getRecruteur() == null || !Objects.equals(offre.getRecruteur().getId(), recruteurId)) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Accès refusé : cette offre appartient à un autre recruteur.");
         }
 
         if (message != null && !message.isBlank()) {
-            cand.setMessage(message.trim());
+            if (message.strip().length() > 2000) throw new IllegalArgumentException("Le message ne peut pas dépasser 2000 caractères.");
+            cand.setMessageRecruteur(message.strip());
         }
 
         return changerStatut(candidatureId, nouveauStatut);
@@ -418,7 +479,6 @@ public class CandidatureServiceImpl implements CandidatureService {
                 .orElseThrow(() -> new EntityNotFoundException("Candidature introuvable : " + candidatureId));
 
         Offre offre = cand.getOffre();
-        // TODO sécurité côté serveur : seul le recruteur propriétaire de l'offre lit ou modifie ses candidats, notes et favoris.
         if (offre.getRecruteur() == null || !Objects.equals(offre.getRecruteur().getId(), recruteurId)) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Accès refusé : cette offre appartient à un autre recruteur.");
         }
@@ -434,7 +494,6 @@ public class CandidatureServiceImpl implements CandidatureService {
                 .orElseThrow(() -> new EntityNotFoundException("Candidature introuvable : " + candidatureId));
 
         Offre offre = cand.getOffre();
-        // TODO sécurité côté serveur : seul le recruteur propriétaire de l'offre lit ou modifie ses candidats, notes et favoris.
         if (offre.getRecruteur() == null || !Objects.equals(offre.getRecruteur().getId(), recruteurId)) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Accès refusé : cette offre appartient à un autre recruteur.");
         }
@@ -448,7 +507,6 @@ public class CandidatureServiceImpl implements CandidatureService {
         Offre offre = offreRepository.findById(offreId)
                 .orElseThrow(() -> new EntityNotFoundException("Offre introuvable : " + offreId));
 
-        // TODO sécurité côté serveur : seul le recruteur propriétaire de l'offre lit ou modifie ses candidats, notes et favoris.
         if (offre.getRecruteur() == null || !Objects.equals(offre.getRecruteur().getId(), recruteurId)) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Accès refusé : cette offre appartient à un autre recruteur.");
         }

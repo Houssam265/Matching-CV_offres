@@ -10,6 +10,20 @@ document.addEventListener('DOMContentLoaded', async () => {
     const owned = `recruteurId=${encodeURIComponent(user.id)}`;
     const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'}[c]));
     const date = value => value ? new Date(value).toLocaleDateString('fr-FR', {day: '2-digit', month: 'short', year: 'numeric'}) : '—';
+    const STATUT_LABELS = { ENVOYEE: 'Nouvelle', VUE: 'Consultée', ENTRETIEN: 'Présélectionnée', ACCEPTEE: 'Acceptée', REFUSEE: 'Refusée', RETIREE: 'Retirée' };
+    const statutLabel = s => STATUT_LABELS[s] || s;
+    const notifyOk = message => {
+        let t = document.getElementById('recruit-toast');
+        if (!t) {
+            t = document.createElement('div');
+            t.id = 'recruit-toast'; t.className = 'recruit-toast'; t.setAttribute('role', 'status');
+            document.body.append(t);
+        }
+        t.textContent = message;
+        t.classList.add('show');
+        clearTimeout(t._timer);
+        t._timer = setTimeout(() => t.classList.remove('show'), 4500);
+    };
     const showError = message => {
         if (error) { error.textContent = message; error.hidden = false; }
         if (page === 'dashboard') {
@@ -187,7 +201,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 }
             }
 
-            if (notifDto.lien) {
+            if (typeof notifDto.lien === 'string' && /^\/(?![\/\\])/.test(notifDto.lien)) {
                 window.location.href = notifDto.lien;
             }
         } catch (err) {
@@ -410,7 +424,9 @@ document.addEventListener('DOMContentLoaded', async () => {
             if (countClsEl) countClsEl.textContent = clsCount;
         }
 
-        renderFilteredList(allLoadedOffres);
+        // Mes offres : on réapplique les filtres choisis (tri, contrat…) après chaque chargement.
+        if (page === 'offres' && window.__appliquerFiltresOffres) window.__appliquerFiltresOffres();
+        else renderFilteredList(allLoadedOffres);
     }
 
     // Filter toolbar interactions on mes-offres.html
@@ -436,8 +452,36 @@ document.addEventListener('DOMContentLoaded', async () => {
                 );
             }
 
+            const contrat = document.getElementById('offres-contrat')?.value || '';
+            const cands = document.getElementById('offres-cands')?.value || '';
+            const tri = document.getElementById('offres-tri')?.value || 'date';
+            if (contrat) filtered = filtered.filter(o => o.typeContrat === contrat);
+            if (cands === 'A_TRAITER') filtered = filtered.filter(o => (o.nbATraiter || 0) > 0);
+            if (cands === 'AVEC') filtered = filtered.filter(o => (o.nbCandidatures || 0) > 0);
+            if (cands === 'SANS') filtered = filtered.filter(o => !(o.nbCandidatures || 0));
+            filtered = [...filtered].sort((a, b) =>
+                tri === 'candidatures' ? (b.nbCandidatures || 0) - (a.nbCandidatures || 0)
+                : tri === 'atraiter' ? (b.nbATraiter || 0) - (a.nbATraiter || 0)
+                : tri === 'titre' ? String(a.titre || '').localeCompare(String(b.titre || ''), 'fr')
+                : String(b.datePublication || '').localeCompare(String(a.datePublication || '')));
+            const reset = document.getElementById('offres-reset');
+            if (reset) reset.hidden = !(contrat || cands || tri !== 'date' || searchQuery.trim() || activeFilter !== 'ALL');
+            const count = document.getElementById('offres-count');
+            if (count) count.textContent = `${filtered.length} offre${filtered.length > 1 ? 's' : ''}`;
+
             renderFilteredList(filtered);
         }
+        window.__appliquerFiltresOffres = applyFilters;
+        ['offres-contrat', 'offres-cands', 'offres-tri'].forEach(id => document.getElementById(id)?.addEventListener('change', applyFilters));
+        document.getElementById('offres-reset')?.addEventListener('click', () => {
+            ['offres-contrat', 'offres-cands'].forEach(id => { const s = document.getElementById(id); if (s) s.value = ''; });
+            const tri = document.getElementById('offres-tri'); if (tri) tri.value = 'date';
+            const search = document.getElementById('offres-search'); if (search) search.value = '';
+            searchQuery = '';
+            activeFilter = 'ALL';
+            document.querySelectorAll('#status-filters .recruit-filter-btn').forEach(b => b.classList.toggle('active', b.dataset.filter === 'ALL'));
+            applyFilters();
+        });
 
         const filterContainer = document.getElementById('status-filters');
         if (filterContainer) {
@@ -841,14 +885,14 @@ document.addEventListener('DOMContentLoaded', async () => {
                             ${topCands.map(c => `
                                 <div style="display:flex; justify-content:space-between; align-items:center; padding:0.9rem 1.1rem; background:#f8fcfa; border:1px solid var(--rec-border); border-radius:var(--rec-radius-sm); flex-wrap:wrap; gap:0.75rem;">
                                     <div style="display:flex; align-items:center; gap:0.75rem;">
-                                        <div class="candidat-avatar" style="width:38px;height:38px;font-size:0.95rem;">${esc(((c.prenom?.[0] || '') + (c.nom?.[0] || '')).toUpperCase())}</div>
+                                        <div class="candidat-avatar" style="width:38px;height:38px;font-size:0.95rem;"${c.etudiantId ? ` data-photo-user="${esc(c.etudiantId)}"` : ''}>${esc(((c.prenom?.[0] || '') + (c.nom?.[0] || '')).toUpperCase())}</div>
                                         <div>
                                             <div style="font-weight:800; color:var(--rec-navy); font-size:1rem;">${esc(c.prenom)} ${esc(c.nom)}</div>
                                             <div class="recruit-muted" style="font-size:0.82rem;">${esc(c.filiere || 'Filière non renseignée')} · ${esc(c.etablissement || '')}</div>
                                         </div>
                                     </div>
                                     <div style="display:flex; align-items:center; gap:0.75rem;">
-                                        <span class="statut-badge ${esc(String(c.statut).toLowerCase())}">${esc(c.statut)}</span>
+                                        <span class="statut-badge ${esc(String(c.statut).toLowerCase())}">${esc(statutLabel(c.statut))}</span>
                                         <span class="candidat-score-pill ${c.score >= 70 ? 'score-high' : (c.score >= 40 ? 'score-mid' : 'score-low')}" style="padding:0.3rem 0.7rem; font-size:0.85rem;">
                                             ${c.score != null ? Math.round(c.score * 10) / 10 + '%' : 'N/A'}
                                         </span>
@@ -875,6 +919,17 @@ document.addEventListener('DOMContentLoaded', async () => {
         const form = document.getElementById('offre-form');
         const id = new URLSearchParams(location.search).get('id');
         const fields = document.getElementById('offre-fields');
+        if (!id) {
+            const profil = await api(base);
+            if (!profil || !profil.nomEntreprise || !profil.nomEntreprise.trim()) {
+                const errEl = document.getElementById('recruit-error');
+                if (errEl) {
+                    errEl.innerHTML = 'Renseignez d’abord le nom de votre entreprise dans <a href="/mon-entreprise.html" style="color:inherit;font-weight:700;text-decoration:underline;">Mon entreprise</a> avant de publier une offre.';
+                    errEl.hidden = false;
+                }
+                return;
+            }
+        }
         let tags = [];
         const search = document.getElementById('competence-search');
         const suggestions = document.getElementById('competence-suggestions');
@@ -1126,6 +1181,11 @@ document.addEventListener('DOMContentLoaded', async () => {
             return;
         }
 
+        const CAND_PAGE = 20;
+        let candLimite = CAND_PAGE;
+        document.getElementById('candidats-list')?.addEventListener('click', e => {
+            if (e.target.closest('[data-more-cands]')) { candLimite += CAND_PAGE; renderCandidates(); }
+        });
         let activeFilter = 'ALL';
         let searchQuery = '';
         let favorisOnly = false;
@@ -1184,7 +1244,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             <article class="${cardClasses}" data-cand-id="${c.candidatureId}">
                 <div class="candidat-card-top">
                     <div class="candidat-info-group">
-                        <div class="candidat-avatar">${initials}</div>
+                        <div class="candidat-avatar" data-photo-user="${esc(c.etudiantId)}">${initials}</div>
                         <div>
                             <div style="display:flex; align-items:center; gap:0.5rem; flex-wrap:wrap;">
                                 <h3 class="candidat-name" style="margin:0 0 0.25rem;">${esc(c.prenom)} ${esc(c.nom)}</h3>
@@ -1203,7 +1263,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                         </div>
                     </div>
                     <div style="display:flex; align-items:center; gap:0.6rem; flex-wrap:wrap;">
-                        <span class="statut-badge ${esc(String(c.statut).toLowerCase())}">${esc(c.statut)}</span>
+                        <span class="statut-badge ${esc(String(c.statut).toLowerCase())}">${esc(statutLabel(c.statut))}</span>
                         <span class="candidat-score-pill ${scoreClass(c.score)}">
                             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
                             Score : ${formatScore(c.score)}
@@ -1211,39 +1271,32 @@ document.addEventListener('DOMContentLoaded', async () => {
                     </div>
                 </div>
 
-                ${c.statut === 'ACCEPTEE' && c.email ? `
-                <div style="background:#F0FDF4; border:1px solid #BBF7D0; border-radius:var(--rec-radius-sm); padding:0.65rem 0.9rem; display:flex; align-items:center; gap:0.5rem; font-size:0.88rem; color:#166534; margin-top:0.6rem;">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg>
-                    <strong>Contact candidat débloqué :</strong>
-                    <a href="mailto:${esc(c.email)}" style="color:#15803D; font-weight:700; text-decoration:underline;">${esc(c.email)}</a>
-                </div>` : `
-                <div style="font-size:0.82rem; color:#648b78; display:flex; align-items:center; gap:0.4rem; margin-top:0.4rem;">
-                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
-                    <span>Email protégé : disponible immédiatement dès acceptation de la candidature.</span>
-                </div>`}
 
                 ${c.message ? `
                 <div style="margin-top:0.6rem; background:#f4faf7; border:1px solid #d2ebde; border-radius:var(--rec-radius-sm); padding:0.6rem 0.85rem; font-size:0.84rem; color:#2ba267;">
                     <strong>Message d'accompagnement transmis :</strong> &laquo; ${esc(c.message)} &raquo;
                 </div>` : ''}
 
-                <!-- Note interne privée (JAMAIS visible par l'utilisateur) -->
-                <div class="note-interne-box" style="margin-top:0.75rem; background:#f8fcfa; border:1px dashed var(--rec-border); border-radius:8px; padding:0.65rem 0.85rem;">
-                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.35rem;">
-                        <span style="font-size:0.75rem; font-weight:700; color:#648b78; text-transform:uppercase; display:flex; align-items:center; gap:0.35rem;">
-                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
-                            Note interne privée (confidentielle recruteur)
-                        </span>
-                        <button type="button" class="recruit-btn" style="padding:0.2rem 0.6rem; font-size:0.75rem;" data-action="save-note" data-cand-id="${c.candidatureId}">Enregistrer</button>
-                    </div>
-                    <textarea class="input-note-interne" data-cand-id="${c.candidatureId}" rows="2" style="width:100%; font-size:0.82rem; border:1px solid var(--rec-border); border-radius:6px; padding:0.4rem; resize:vertical; font-family:inherit;" placeholder="Ajouter une note personnelle ou avis d'entretien (visible uniquement par vous)...">${esc(c.noteInterne || '')}</textarea>
-                </div>
+                <!-- Note interne privée (jamais visible par le candidat) -->
+                <details class="note-interne-box"${c.noteInterne ? ' open' : ''}>
+                    <summary>Note privée${c.noteInterne ? '' : ' (ajouter)'}</summary>
+                    <textarea class="input-note-interne" data-cand-id="${c.candidatureId}" rows="2" placeholder="Votre avis sur ce candidat (visible uniquement par vous)…">${esc(c.noteInterne || '')}</textarea>
+                    <button type="button" class="recruit-btn" data-action="save-note" data-cand-id="${c.candidatureId}">Enregistrer la note</button>
+                </details>
 
                 <div class="recruit-actions" style="margin-top:0.75rem; border-top:1px solid var(--rec-border); padding-top:0.9rem;">
                     <button type="button" class="recruit-btn primary" data-open-detail="${c.candidatureId}">
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
                         Consulter profil &amp; score
                     </button>
+                    <a class="recruit-btn" href="/cv.html?candidature=${c.candidatureId}" title="CV généré à partir du profil du candidat">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z"></path><path d="M14 3v5h5M9 13h6M9 17h6"></path></svg>
+                        Voir le CV
+                    </a>
+                    <a class="recruit-btn" href="/messages.html?c=${c.candidatureId}" title="Échanger avec le candidat via la messagerie">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H9l-5 4V6a1 1 0 0 1 1-1z"></path></svg>
+                        Message
+                    </a>
 
                     ${!isTerminal ? `
                     <button type="button" class="recruit-btn" style="color:#15803D; border-color:#86EFAC; margin-left:auto;" data-quick-action="ACCEPTEE" data-cand-id="${c.candidatureId}" data-cand-name="${esc(c.prenom)} ${esc(c.nom)}">
@@ -1256,7 +1309,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                     </button>
                     ` : `
                     <span class="recruit-muted" style="margin-left:auto; font-size:0.85rem; font-style:italic;">
-                        Décision finale enregistrée (${esc(c.statut)})
+                        Décision enregistrée : ${esc(statutLabel(c.statut).toLowerCase())}
                     </span>
                     `}
                 </div>
@@ -1309,7 +1362,10 @@ document.addEventListener('DOMContentLoaded', async () => {
                 return;
             }
 
-            listEl.innerHTML = filtered.map(renderCard).join('');
+            // Chargement progressif : les offres très demandées s'affichent par blocs de 20.
+            const visibles = filtered.slice(0, candLimite);
+            listEl.innerHTML = visibles.map(renderCard).join('') + (filtered.length > visibles.length
+                ? `<div class="cand-more"><button type="button" class="recruit-btn" data-more-cands>Afficher ${Math.min(CAND_PAGE, filtered.length - visibles.length)} candidats de plus</button><span>${visibles.length} sur ${filtered.length}</span></div>` : '');
         }
 
         // Toolbar filter interactions
@@ -1321,6 +1377,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 filterContainer.querySelectorAll('.recruit-filter-btn').forEach(b => b.classList.remove('active'));
                 btn.classList.add('active');
                 activeFilter = btn.dataset.filter;
+                candLimite = CAND_PAGE;
                 renderCandidates();
             });
         }
@@ -1329,6 +1386,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (searchInput) {
             searchInput.addEventListener('input', e => {
                 searchQuery = e.target.value;
+                candLimite = CAND_PAGE;
                 renderCandidates();
             });
         }
@@ -1415,7 +1473,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             }
             if (decisionPrompt) {
                 decisionPrompt.innerHTML = newStatut === 'ACCEPTEE'
-                    ? `Vous êtes sur le point d'<strong>accepter</strong> cette candidature. Les coordonnées email du candidat vous seront immédiatement débloquées.`
+                    ? `Vous êtes sur le point d'<strong>accepter</strong> cette candidature. Le candidat est notifié et vous poursuivez l’échange avec lui via la messagerie.`
                     : `Vous êtes sur le point de <strong>refuser</strong> cette candidature. Cette décision est définitive.`;
             }
             if (decisionMessage) {
@@ -1469,17 +1527,15 @@ document.addEventListener('DOMContentLoaded', async () => {
                     if (idx !== -1) {
                         allCandidats[idx].statut = updated.statut || newStatut;
                         allCandidats[idx].message = updated.message;
-                        if (newStatut === 'ACCEPTEE') {
-                            try {
-                                const d = await api(`/api/candidatures/${candId}?${owned}`);
-                                allCandidats[idx].email = d.email;
-                            } catch (_) {}
-                        }
                     }
+                    // On ferme d'abord les fenêtres : la décision est enregistrée, l'affichage suit.
                     closeDecisionModal();
+                    closeCandidateModal();
                     updateCounts();
                     renderCandidates();
-                    closeCandidateModal();
+                    notifyOk(newStatut === 'ACCEPTEE'
+                        ? 'Candidature acceptée. Le candidat a été notifié ; poursuivez l’échange via la messagerie.'
+                        : 'Candidature refusée. Le candidat a été notifié.');
                 } catch (err) {
                     showError("Impossible de mettre à jour le statut : " + err.message);
                 } finally {
@@ -1558,7 +1614,6 @@ document.addEventListener('DOMContentLoaded', async () => {
                 }
 
                 // Corps de la modal
-                const isAcceptee = detail.statut === 'ACCEPTEE';
                 const isTerminal = detail.statut === 'ACCEPTEE' || detail.statut === 'REFUSEE';
                 const match = detail.matchingDetail || {};
                 const compScores = match.competences || [];
@@ -1577,44 +1632,50 @@ document.addEventListener('DOMContentLoaded', async () => {
                     </div>`;
                 }
 
-                // Coordonnées de contact
-                if (isAcceptee && detail.email) {
-                    html += `
-                    <div class="candidate-detail-block" style="background:#F0FDF4; border-color:#86EFAC;">
-                        <div class="candidate-detail-block-title" style="color:#166534;">
-                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg>
-                            Coordonnées de contact (Débloquées)
-                        </div>
-                        <div style="font-size:0.95rem; color:#14532D;">
-                            Email du candidat : <a href="mailto:${esc(detail.email)}" style="font-weight:700; color:#15803D; text-decoration:underline;">${esc(detail.email)}</a>
-                        </div>
-                    </div>`;
-                } else {
+                // Contact : jamais d'email, tout passe par la messagerie de la plateforme.
+                html += `
+                <div class="candidate-detail-block" style="background:#f8fcfa;">
+                    <div class="candidate-detail-block-title" style="color:#476958;">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H9l-5 4V6a1 1 0 0 1 1-1z"></path></svg>
+                        Contacter le candidat
+                    </div>
+                    <p class="recruit-muted" style="margin:0 0 .75rem; font-size:0.88rem;">
+                        Les coordonnées personnelles restent privées. Échangez avec ${esc(detail.prenom || 'le candidat')} via la messagerie et consultez son CV complet.
+                    </p>
+                    <div style="display:flex; gap:.5rem; flex-wrap:wrap;">
+                        <a class="recruit-btn primary" href="/messages.html?c=${detail.candidatureId}">Envoyer un message</a>
+                        <a class="recruit-btn" href="/cv.html?candidature=${detail.candidatureId}">Profil en ligne</a>
+                        ${detail.cvEnvoye ? `<a class="recruit-btn" href="/api/candidatures/${detail.candidatureId}/cv-envoye" target="_blank" rel="noopener" title="Copie figée du CV transmis au moment de la candidature">CV envoyé${detail.cvEnvoye === 'IMPORTE' ? ' (PDF du candidat)' : ' (PDF)'}</a>` : ''}
+                    </div>
+                </div>`;
+
+                // Lettre du candidat, puis message joint à la décision
+                if (detail.message) {
                     html += `
                     <div class="candidate-detail-block" style="background:#f8fcfa;">
-                        <div class="candidate-detail-block-title" style="color:#476958;">
-                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
-                            Coordonnées de contact protégées
-                        </div>
-                        <p class="recruit-muted" style="margin:0; font-size:0.88rem;">
-                            L’adresse email du candidat est confidentielle à ce stade. Elle sera accessible dès acceptation de sa candidature.
-                        </p>
+                        <div class="candidate-detail-block-title" style="color:#476958;">Message du candidat</div>
+                        <div style="font-size:0.92rem; white-space:pre-line;">${esc(detail.message)}</div>
                     </div>`;
                 }
-
-                // Message accompagnant la décision si déjà statué
-                if (detail.message) {
+                if (detail.messageRecruteur) {
                     html += `
                     <div class="candidate-detail-block" style="background:#f4faf7; border-color:#d2ebde;">
                         <div class="candidate-detail-block-title" style="color:#2ba267;">
                             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
-                            Message personnalisé transmis au candidat
+                            Message transmis avec votre décision
                         </div>
                         <div style="font-size:0.92rem; color:#238554; font-style:italic;">
-                            &laquo; ${esc(detail.message)} &raquo;
+                            &laquo; ${esc(detail.messageRecruteur)} &raquo;
                         </div>
                     </div>`;
                 }
+
+                // Historique daté (chargé à la demande)
+                html += `
+                <details class="candidate-detail-block cand-history" data-history="${detail.candidatureId}">
+                    <summary class="candidate-detail-block-title" style="cursor:pointer;">Historique de la candidature</summary>
+                    <ol class="cand-history-list"><li>Chargement…</li></ol>
+                </details>`;
 
                 // Note interne privée
                 if (detail.noteInterne) {
@@ -1771,6 +1832,17 @@ document.addEventListener('DOMContentLoaded', async () => {
                 </div>`;
 
                 modalBody.innerHTML = html;
+                const histBox = modalBody.querySelector('[data-history]');
+                histBox?.addEventListener('toggle', async () => {
+                    if (!histBox.open || histBox.dataset.loaded) return;
+                    const list = histBox.querySelector('ol');
+                    try {
+                        const evts = await api(`/api/candidatures/${histBox.dataset.history}/historique?${owned}`);
+                        const LABELS = { ENVOYEE: 'Candidature envoyée', VUE: 'Consultée', ENTRETIEN: 'Présélectionnée', ACCEPTEE: 'Acceptée', REFUSEE: 'Refusée', RETIREE: 'Retirée par le candidat' };
+                        histBox.dataset.loaded = '1';
+                        list.innerHTML = evts.map(e => `<li><time>${esc(new Date(e.date).toLocaleString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }))}</time> <strong>${esc(LABELS[e.statut] || e.statut)}</strong>${e.commentaire ? ` — <em>${esc(e.commentaire)}</em>` : ''}</li>`).join('');
+                    } catch (err) { list.innerHTML = `<li>${esc(err.message)}</li>`; }
+                });
 
                 // Footer de la modal avec boutons de décision
                 if (modalFooter) {
@@ -1798,7 +1870,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                     } else {
                         modalFooter.innerHTML = `
                             <span class="recruit-muted" style="font-size:0.88rem; font-style:italic;">
-                                Décision finale enregistrée : candidature <strong>${esc(detail.statut)}</strong>
+                                Décision enregistrée : candidature <strong>${esc(statutLabel(detail.statut).toLowerCase())}</strong>
                             </span>
                             <button type="button" class="recruit-btn" id="modal-btn-close">Fermer</button>
                         `;
@@ -1922,6 +1994,10 @@ document.addEventListener('DOMContentLoaded', async () => {
                 console.error("Erreur actualisation candidats live :", err);
             }
         };
+        // Candidature créée, retirée ou décidée (y compris depuis un autre onglet) : liste et compteurs à jour.
+        window.MatchingCVLive?.surveiller('CANDIDATURE', d => {
+            if (!d || String(d.offreId) === String(offreId)) window.__refreshCandidatsLive();
+        });
     }
 
     async function renderDashboardMetrics(isLive = false) {
@@ -2132,7 +2208,8 @@ document.addEventListener('DOMContentLoaded', async () => {
                 if (site) {
                     prevWeb.style.display = 'block';
                     prevLink.textContent = site;
-                    prevLink.href = site;
+                    // Aperçu cliquable seulement pour une adresse web (le serveur refuse les autres).
+                    if (/^https?:\/\//i.test(site)) prevLink.href = site; else prevLink.removeAttribute('href');
                 } else {
                     prevWeb.style.display = 'none';
                 }

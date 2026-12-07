@@ -1,0 +1,701 @@
+/* Police Inter hébergée localement (SIL OFL 1.1, voir /fonts/OFL-Inter.txt) : aucune requête externe. */
+@font-face { font-family: 'Inter'; font-style: normal; font-display: swap; font-weight: 100 900;
+  src: url('/fonts/inter-latin-wght-normal.woff2') format('woff2-variations'), url('/fonts/inter-latin-wght-normal.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: 'Inter'; font-style: normal; font-display: swap; font-weight: 100 900;
+  src: url('/fonts/inter-latin-ext-wght-normal.woff2') format('woff2-variations'), url('/fonts/inter-latin-ext-wght-normal.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: 'Inter'; font-style: italic; font-display: swap; font-weight: 100 900;
+  src: url('/fonts/inter-latin-wght-italic.woff2') format('woff2-variations'), url('/fonts/inter-latin-wght-italic.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+
+/* =============================================================================
+   theme.css — Thème commun des trois portails (Utilisateur, Recruteur, Admin)
+   Chargé en DERNIER sur chaque page. Les sélecteurs sont préfixés par :root
+   pour l'emporter sur les feuilles historiques sans multiplier les !important.
+   Règles : une police (Inter, 400–700), une palette, un en-tête de page clair,
+   des cartes blanches bordées, des boutons sobres, aucune animation de survol.
+   ============================================================================= */
+
+:root {
+    --ui-bg: #f5f7f5;
+    --ui-surface: #ffffff;
+    --ui-surface-2: #f2f6f3;
+    --ui-border: #dfe7e1;
+    --ui-border-strong: #c7d5cb;
+    --ui-text: #1d3326;
+    --ui-muted: #5c7064;
+    --ui-primary: #22744b;
+    --ui-primary-hover: #1a5c3b;
+    --ui-primary-soft: #e7f1ea;
+    --ui-danger: #b42318;
+    --ui-danger-soft: #fdeceb;
+    --ui-warning: #9a5b00;
+    --ui-warning-soft: #fdf3e1;
+    --ui-sidebar: #12301f;
+    --ui-radius: 12px;
+    --ui-radius-sm: 8px;
+    --ui-shadow: 0 1px 2px rgba(16, 40, 26, .05);
+    --ui-page-max: 1200px;
+    --ui-gutter: clamp(1rem, 3vw, 2rem);
+    --ui-font: 'Inter', 'Segoe UI', Arial, sans-serif;
+}
+
+/* ── Base ─────────────────────────────────────────────────────────────────── */
+:root body,
+:root body.has-sidebar,
+:root .app-main-layout,
+:root body.admin-portal,
+:root .admin-portal .app-main-layout {
+    background: var(--ui-bg);
+    color: var(--ui-text);
+    font-family: var(--ui-font);
+}
+:root body.has-sidebar :is(input, select, textarea, button) { font-family: inherit; }
+
+/* Titres : une seule couleur, graisse 700 maximum, pas de dégradé de texte. */
+:root body.has-sidebar :is(h1, h2, h3, h4) {
+    background: none;
+    -webkit-text-fill-color: currentColor;
+    letter-spacing: -.01em;
+}
+:root body.has-sidebar :is(h1, h2, h3, h4) span {
+    background: none;
+    -webkit-text-fill-color: currentColor;
+    color: inherit;
+}
+
+/* ── Barre du haut (identique sur les trois portails) ─────────────────────── */
+:root body.has-sidebar .app-topbar,
+:root body.has-sidebar:not(.sidebar-pinned) .app-topbar {
+    height: 64px;
+    min-height: 64px;
+    padding: 0 var(--ui-gutter);
+    background: var(--ui-surface);
+    border-bottom: 1px solid var(--ui-border);
+    box-shadow: none;
+}
+:root .topbar-breadcrumb { font-size: .875rem; }
+:root .topbar-bc-root { color: var(--ui-muted); }
+:root .topbar-bc-current { color: var(--ui-text); font-weight: 600; }
+:root .admin-topbar-badge,
+:root .topbar-status-badge { display: none !important; }
+:root .topbar-right { gap: .5rem; }
+:root .topbar-right .nav-cta { display: flex; align-items: center; gap: .5rem; }
+
+/* Boutons de la barre : même hauteur, même cadre. */
+:root body.has-sidebar :is(.topbar-logout, .topbar-btn-logout, .topbar-user-pill, a.topbar-user-pill, .notif-bell-btn) {
+    height: 40px;
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    gap: .5rem;
+    padding: 0 .85rem;
+    border: 1px solid var(--ui-border);
+    border-radius: var(--ui-radius-sm);
+    background: var(--ui-surface);
+    color: var(--ui-text);
+    font-size: .875rem;
+    font-weight: 500;
+    box-shadow: none;
+    text-decoration: none;
+}
+:root body.has-sidebar :is(.topbar-logout, .topbar-btn-logout):hover,
+:root body.has-sidebar a.topbar-user-pill:hover { background: var(--ui-surface-2); border-color: var(--ui-border-strong); }
+:root body.has-sidebar :is(.topbar-logout, .topbar-btn-logout) svg { width: 16px; height: 16px; }
+:root body.has-sidebar .topbar-user-pill { padding-left: .3rem; }
+:root body.has-sidebar .topbar-user-pill-avatar {
+    width: 30px; height: 30px; border-radius: 6px;
+    display: inline-flex; align-items: center; justify-content: center;
+    background: var(--ui-primary); color: #fff; font-size: .72rem; font-weight: 700;
+    box-shadow: none; border: 0;
+}
+:root body.has-sidebar .topbar-user-pill-avatar svg { width: 16px; height: 16px; }
+:root body.has-sidebar .topbar-user-pill-name { font-weight: 600; color: var(--ui-text); }
+:root body.has-sidebar .topbar-btn-action {
+    height: 40px; box-sizing: border-box; display: inline-flex; align-items: center; gap: .45rem;
+    padding: 0 1rem; border-radius: var(--ui-radius-sm);
+    background: var(--ui-primary); color: #fff; font-size: .875rem; font-weight: 600;
+    box-shadow: none; border: 1px solid var(--ui-primary); text-decoration: none;
+}
+:root body.has-sidebar .topbar-btn-action:hover { background: var(--ui-primary-hover); transform: none; }
+
+/* ── Barre latérale ───────────────────────────────────────────────────────── */
+:root .sidebar-badge-ia,
+:root .sidebar-badge-new,
+:root .app-sidebar:hover .sidebar-badge-ia,
+:root .app-sidebar:hover .sidebar-badge-new,
+:root body.has-sidebar.sidebar-pinned .sidebar-badge-ia,
+:root body.has-sidebar.sidebar-pinned .sidebar-badge-new,
+:root .app-sidebar.sidebar-open .sidebar-badge-ia,
+:root .app-sidebar.sidebar-open .sidebar-badge-new { display: none !important; }
+/* Compteur de notifications : masqué tant qu'il vaut 0 (voir sidebar.js). */
+:root body.has-sidebar .sidebar-badge-counter[hidden],
+:root body.has-sidebar .sidebar-link:not([data-has-notif="true"]) .sidebar-badge-counter { display: none !important; }
+/* Admin : la déconnexion est dans la barre du haut, comme sur les autres portails. */
+:root .admin-portal .sidebar-section:has(#btn-sidebar-logout) { display: none; }
+
+/* ── Zone de contenu : même largeur et mêmes marges partout ───────────────── */
+:root .app-main-layout > main,
+:root .app-main-layout > main.admin-page,
+:root .admin-portal main,
+:root .admin-portal .admin-page {
+    width: 100%;
+    max-width: var(--ui-page-max);
+    box-sizing: border-box;
+    margin: 0 auto;
+    padding: 1.5rem var(--ui-gutter) 3rem;
+    background: transparent;
+    min-width: 0;
+}
+
+/* ── En-tête de page : titre sombre + sous-titre, sur fond clair ──────────── */
+:root .app-main-layout > :is(.dh, .ch, .nh, .reco-hero, .page-banner, .coach-page-hero, .profil-hero, .recruit-hero, .admin-hero),
+:root .app-main-layout :is(.dh, .ch, .nh, .reco-hero, .page-banner, .coach-page-hero, .profil-hero, .recruit-hero, .admin-hero) {
+    width: 100%;
+    max-width: var(--ui-page-max);
+    box-sizing: border-box;
+    margin: 0 auto;
+    padding: 2rem var(--ui-gutter) .5rem;
+    background: transparent;
+    color: var(--ui-text);
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    min-height: 0;
+    overflow: visible;
+    position: relative;
+}
+:root :is(.dh, .ch, .nh, .reco-hero, .page-banner, .coach-page-hero, .profil-hero, .recruit-hero, .admin-hero)::before,
+:root :is(.dh, .ch, .nh, .reco-hero, .page-banner, .coach-page-hero, .profil-hero, .recruit-hero, .admin-hero)::after { display: none; }
+:root .workspace-hero-photo,
+:root .page-banner-grid,
+:root .page-breadcrumb,
+:root .recruit-hero-badge,
+:root .dbadge,
+:root .reco-badge { display: none !important; }
+:root :is(.dhi, .chi, .nhi, .reco-hero-inner, .page-banner-inner, .coach-hero-inner, .hero-inner, .recruit-hero-inner) {
+    max-width: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1rem 1.5rem;
+    flex-wrap: wrap;
+    position: static;
+    min-height: 0;
+}
+:root .recruit-hero-text { max-width: 760px; padding: 0; }
+/* Titres d'en-tête */
+:root :is(.dw, .ch-title, .nh-title, .reco-title, .page-title, .coach-hero-title, .admin-hero-title, .admin-page-title),
+:root .recruit-hero h1,
+:root .account-main > h1,
+:root .admin-page > header h1 {
+    margin: 0;
+    font-size: clamp(1.45rem, 2.2vw, 1.75rem);
+    line-height: 1.25;
+    font-weight: 700;
+    letter-spacing: -.02em;
+    color: var(--ui-text);
+    background: none;
+    -webkit-text-fill-color: var(--ui-text);
+}
+:root :is(.dw, .ch-title, .nh-title, .reco-title, .page-title, .coach-hero-title, .admin-hero-title, .admin-page-title) span,
+:root .recruit-hero h1 span {
+    color: inherit;
+    -webkit-text-fill-color: inherit;
+    background: none;
+}
+/* Sous-titres d'en-tête */
+:root :is(.dsub, .ch-sub, .nh-sub, .reco-sub, .page-subtitle, .coach-hero-sub, .admin-hero-subtitle, .admin-page-subtitle),
+:root .recruit-hero-text > p,
+:root .admin-page > header p {
+    margin: .4rem 0 0;
+    max-width: 720px;
+    font-size: .95rem;
+    line-height: 1.6;
+    font-weight: 400;
+    color: var(--ui-muted);
+    opacity: 1;
+}
+:root .admin-page-header { margin-bottom: 1.5rem; }
+:root .admin-page-subtitle { margin-bottom: 1.5rem; }
+/* Actions d'en-tête */
+:root .recruit-hero-actions { display: flex; gap: .5rem; flex-wrap: wrap; }
+/* Chiffres de l'en-tête « Mes compétences » : petites cartes claires */
+:root .banner-stats { display: flex; gap: .75rem; }
+:root .banner-stat-box {
+    background: var(--ui-surface); border: 1px solid var(--ui-border); border-radius: var(--ui-radius-sm);
+    padding: .6rem 1rem; min-width: 0; box-shadow: none; backdrop-filter: none;
+}
+:root .banner-stat-num { color: var(--ui-text); font-size: 1.25rem; font-weight: 700; }
+:root .banner-stat-label { color: var(--ui-muted); font-size: .75rem; letter-spacing: .02em; }
+
+/* ── Boutons ──────────────────────────────────────────────────────────────── */
+:root body.has-sidebar :is(.recruit-hero-btn, .btn-nav-outline, .btn-nav-filled, .btn-op, .recruit-btn-primary, .recruit-btn-secondary, .btn-primary, .btn-secondary, .btn-action, .btn-edit, .btn-mark-all, .btn-filter, .btn-reset) {
+    border-radius: var(--ui-radius-sm);
+    box-shadow: none !important;
+    transform: none !important;
+    font-weight: 600;
+    gap: .45rem;
+    background-image: none;
+}
+/* Primaires : vert plein */
+:root body.has-sidebar :is(.recruit-hero-btn.primary, .btn-nav-filled, .btn-op, .recruit-btn-primary, .btn-primary, .btn-green, .btn-indigo) {
+    background: var(--ui-primary) !important;
+    border: 1px solid var(--ui-primary);
+    color: #fff !important;
+}
+:root body.has-sidebar :is(.recruit-hero-btn.primary, .btn-nav-filled, .btn-op, .recruit-btn-primary, .btn-primary, .btn-green, .btn-indigo):hover {
+    background: var(--ui-primary-hover) !important;
+}
+/* Secondaires : contour neutre */
+:root body.has-sidebar :is(.recruit-hero-btn:not(.primary), .btn-nav-outline, .recruit-btn-secondary, .btn-secondary, .btn-surface) {
+    background: var(--ui-surface) !important;
+    border: 1px solid var(--ui-border-strong);
+    color: var(--ui-text) !important;
+}
+:root body.has-sidebar :is(.recruit-hero-btn:not(.primary), .btn-nav-outline, .recruit-btn-secondary, .btn-secondary, .btn-surface):hover {
+    background: var(--ui-surface-2) !important;
+}
+:root body.has-sidebar :is(.recruit-hero-btn, .btn-nav-outline) {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-height: 40px; padding: .55rem 1rem; font-size: .875rem; text-decoration: none;
+}
+/* Danger : rouge doux */
+:root body.has-sidebar :is(.btn-red, .btn-danger) {
+    background: var(--ui-danger-soft) !important;
+    color: var(--ui-danger) !important;
+    border: 1px solid #f3c7c2;
+}
+:root body.has-sidebar :is(button, a):hover { transform: none; }
+
+/* ── Cartes ───────────────────────────────────────────────────────────────── */
+:root body.has-sidebar :is(
+    .sc, .qc, .pc, .dash-summary, .coach-card, .sum-card, .box-card,
+    .recruit-stat-card, .recruit-profile-card, .recruit-card, .candidat-card, .recruit-detail-card, .recruit-form,
+    .kpi-card, .stat-card, .stats-card, .table-card, .chart-card, .admin-card, .panel,
+    .filter-card, .filter-panel, .account-card, .workspace-launch-card, .launch-card
+) {
+    background: var(--ui-surface);
+    border: 1px solid var(--ui-border);
+    border-radius: var(--ui-radius);
+    box-shadow: var(--ui-shadow);
+    background-image: none;
+}
+:root body.has-sidebar :is(.sc, .qc, .recruit-stat-card, .recruit-card, .candidat-card, .kpi-card, .stat-card, .workspace-launch-card, .launch-card):hover {
+    transform: none;
+    box-shadow: var(--ui-shadow);
+    border-color: var(--ui-border-strong);
+}
+/* Pas de liseré coloré en haut des cartes de chiffres */
+:root body.has-sidebar :is(.sc, .recruit-stat-card, .kpi-card, .coach-card, .dash-summary)::before { display: none; }
+:root body.has-sidebar :is(.sc, .recruit-stat-card, .kpi-card) { border-top: 1px solid var(--ui-border); border-left: 1px solid var(--ui-border); }
+
+/* Cartes de chiffres : libellé sobre, valeur sombre */
+:root body.has-sidebar :is(.slb, .kpi-label, .recruit-stat-card h2, .recruit-stat-card h3) {
+    color: var(--ui-muted);
+    font-size: .85rem;
+    font-weight: 500;
+    text-transform: none;
+    letter-spacing: 0;
+}
+:root body.has-sidebar :is(.sv, .kpi-value, .recruit-count, .recruit-count.teal, .recruit-count.slate) {
+    color: var(--ui-text) !important;
+    font-size: 1.85rem;
+    font-weight: 700;
+    letter-spacing: -.02em;
+    -webkit-text-fill-color: currentColor;
+}
+:root body.has-sidebar :is(.ss, .recruit-stat-desc) { color: var(--ui-muted); font-size: .8rem; }
+:root body.has-sidebar :is(.sci, .qci, .recruit-stat-icon-wrap, .kpi-icon-pill, .kpi-icon-pill.blue, .kpi-icon-pill.purple, .kpi-icon-pill.green, .kpi-icon-pill.amber) {
+    background: var(--ui-primary-soft) !important;
+    color: var(--ui-primary) !important;
+    border-radius: var(--ui-radius-sm);
+    box-shadow: none;
+}
+
+/* ── États vides : même carte partout ─────────────────────────────────────── */
+:root body.has-sidebar :is(.empty-state, .recruit-empty, .empty-history) {
+    background: var(--ui-surface);
+    border: 1px solid var(--ui-border);
+    border-radius: var(--ui-radius);
+    box-shadow: none;
+}
+:root body.has-sidebar :is(.empty-state, .recruit-empty, .empty-history) :is(h3, h4, .recruit-empty-title, .empty-title) {
+    font-size: 1.05rem;
+    font-weight: 600;
+    color: var(--ui-text);
+}
+:root body.has-sidebar :is(.empty-icon, .recruit-empty-icon) {
+    background: var(--ui-primary-soft);
+    color: var(--ui-primary);
+    border-radius: var(--ui-radius);
+    box-shadow: none;
+}
+
+/* ── Tableaux ─────────────────────────────────────────────────────────────── */
+:root body.has-sidebar table th {
+    background: var(--ui-surface-2);
+    color: var(--ui-muted);
+    font-size: .75rem;
+    font-weight: 600;
+    letter-spacing: .03em;
+}
+
+/* ── Champs de formulaire ─────────────────────────────────────────────────── */
+:root body.has-sidebar :is(input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=range]), select, textarea) {
+    border-radius: var(--ui-radius-sm);
+    border-color: var(--ui-border-strong);
+    box-shadow: none;
+}
+:root body.has-sidebar :is(input, select, textarea):focus {
+    outline: none;
+    border-color: var(--ui-primary);
+    box-shadow: 0 0 0 3px rgba(34, 116, 75, .15);
+}
+
+/* ── Divers ───────────────────────────────────────────────────────────────── */
+/* Pied de page : absent des portails (présent sur certaines pages seulement). */
+:root body.has-sidebar .site-footer { display: none; }
+/* Tiroir du profil : en-tête uni */
+:root body.has-sidebar .drh { background: var(--ui-primary); background-image: none; }
+
+/* ── Correctifs de détail ──────────────────────────────────────────────── */
+/* Cloche : bouton carré, icône lisible */
+:root body.has-sidebar .notif-bell-btn { width: 40px; padding: 0; justify-content: center; position: relative; }
+:root body.has-sidebar .notif-bell-btn svg { width: 18px; height: 18px; flex-shrink: 0; }
+:root body.has-sidebar .notif-bell-btn .notif-badge { position: absolute; top: -6px; right: -6px; }
+:root body.has-sidebar .notif-bell-btn .notif-badge.hidden { display: none; }
+/* Doublon de « Publier une offre » dans la carte de bienvenue du recruteur */
+:root body.has-sidebar .recruit-profile-card .recruit-btn.primary { display: none; }
+/* Une seule barre du haut : notifications, déconnexion, compte. Les actions propres
+   à chaque page sont dans son en-tête (évite « Publier une offre » ×3). */
+:root body.has-sidebar .topbar-btn-action { display: none; }
+/* Bouton « Filtrer » des offres : il perdait son fond avec le retrait des dégradés */
+:root body.has-sidebar :is(.btn-filter, .btn-search) {
+    background: var(--ui-primary) !important; color: #fff !important; border: 1px solid var(--ui-primary);
+}
+:root body.has-sidebar :is(.btn-filter, .btn-search):hover { background: var(--ui-primary-hover) !important; }
+/* Couleur des contrôles natifs (curseurs, cases) */
+:root body.has-sidebar { accent-color: var(--ui-primary); }
+/* Badges sur une seule ligne */
+:root body.has-sidebar :is(.statut-badge, .badge-usage-none, .badge-usage, [class^="badge-"], .recruit-tag, .candidat-score-pill, .r-chip-empty, .sum-count-pill) { white-space: nowrap; }
+/* Pastilles décoratives des cartes : retirées */
+:root body.has-sidebar :is(.card-top-bar, .coach-summary-card::before) { display: none; }
+:root body.has-sidebar .coach-summary-card::before { display: none; }
+:root body.has-sidebar .recruit-stat-badge { display: none; }
+/* Cartes de chiffres : aucun liseré coloré */
+:root body.has-sidebar :is(.sc, .sc:nth-child(n), .recruit-stat-card) { border-top-width: 1px; border-top-color: var(--ui-border); }
+/* Bannière d'accueil historique (photo) neutralisée sur les tableaux de bord */
+:root .app-main-layout > .workspace-hero {
+    margin: 0 auto !important;
+    padding: 2rem var(--ui-gutter) .5rem !important;
+    min-height: 0 !important;
+    border-radius: 0;
+}
+:root .workspace-hero :is(.dhi > div:first-child, .recruit-hero-text) { width: auto; }
+:root .workspace-hero :is(.dhi, .recruit-hero-inner) { display: flex; }
+/* Pages « compte » (entretiens) : espace sous le titre */
+:root .account-main > h1 { margin-bottom: 1.25rem; }
+
+/* Statistiques admin : mêmes cartes de chiffres que partout ailleurs */
+:root body.has-sidebar .kpi-box {
+    background: var(--ui-surface); border: 1px solid var(--ui-border); border-radius: var(--ui-radius); box-shadow: var(--ui-shadow);
+}
+:root body.has-sidebar .kpi-box-lbl { color: var(--ui-muted); font-size: .85rem; font-weight: 500; }
+:root body.has-sidebar .kpi-box-val { color: var(--ui-text) !important; font-weight: 700; }
+/* Page Coach : le résumé garde ses indicateurs ; la liste détaillée est juste en dessous */
+:root .coach-page-main #coach-cv-card :is(#coach-top-tips, #coach-all-tips, #btn-toggle-all-coach) { display: none !important; }
+
+/* Recherche de la page Modération : le texte ne passe jamais sous l'icône. */
+:root .admin-portal input.mod-search-input { padding-left: 2.25rem !important; }
+
+/* ── Mobile ───────────────────────────────────────────────────────────────── */
+@media (max-width: 700px) {
+    :root .app-main-layout > :is(.dh, .ch, .nh, .reco-hero, .page-banner, .coach-page-hero, .profil-hero, .recruit-hero, .admin-hero) { padding-top: 1.25rem; }
+    :root :is(.dhi, .chi, .nhi, .reco-hero-inner, .page-banner-inner, .coach-hero-inner, .hero-inner, .recruit-hero-inner) { align-items: stretch; flex-direction: column; }
+    :root .recruit-hero-actions > * { flex: 1 1 auto; }
+    :root body.has-sidebar :is(.topbar-logout, .topbar-btn-logout) span { display: none; }
+    :root body.has-sidebar .topbar-btn-action span { display: none; }
+    :root body.has-sidebar .topbar-btn-action { padding: 0 .7rem; }
+    /* Même barre du haut sur les trois portails : avatar seul sur mobile */
+    :root body.has-sidebar .topbar-user-pill { display: inline-flex !important; padding: 0 .3rem; }
+    :root body.has-sidebar .topbar-user-pill-name { display: none; }
+    /* Bloc Coach : l'icône passe au-dessus du texte au lieu de l'écraser */
+    :root body.has-sidebar .coach-header-left { flex-direction: column; align-items: flex-start; }
+}
+
+/* =====================================================================
+   Photos de profil (profile-photo.js)
+   ===================================================================== */
+:root .has-photo {
+    background-size: cover !important;
+    background-position: center !important;
+    background-repeat: no-repeat !important;
+    color: transparent !important;
+    font-size: 0 !important;
+    overflow: hidden;
+}
+:root .has-photo > * { display: none !important; }
+:root body.has-sidebar .topbar-user-pill-avatar.has-photo { border-radius: 50%; }
+:root .photo-editable { cursor: pointer; position: relative; }
+:root .photo-editable:focus-visible { outline: 2px solid var(--ui-primary); outline-offset: 2px; }
+:root :is(#dr-av, #profil-avatar).photo-editable::after {
+    content: ""; position: absolute; right: -2px; bottom: -2px; width: 22px; height: 22px; border-radius: 50%;
+    background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2322744b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 8h3l2-3h6l2 3h3v11H4z'/%3E%3Ccircle cx='12' cy='13' r='3.5'/%3E%3C/svg%3E") center / 14px no-repeat;
+    border: 1px solid var(--ui-border-strong); font-size: 0;
+}
+:root :is(#dr-av, #profil-avatar).has-photo { overflow: visible; }
+
+.photo-dialog {
+    border: 0; padding: 0; border-radius: 14px; width: min(420px, calc(100vw - 32px));
+    box-shadow: 0 24px 60px rgba(10, 30, 20, .25); color: var(--ui-text); background: var(--ui-surface);
+}
+.photo-dialog::backdrop { background: rgba(15, 30, 22, .45); }
+.photo-dialog-body { padding: 1.4rem 1.5rem 1.25rem; display: flex; flex-direction: column; align-items: center; text-align: center; }
+.photo-dialog h2 { margin: 0 0 .35rem; font-size: 1.1rem; }
+.photo-dialog-hint { margin: 0 0 1rem; color: var(--ui-muted); font-size: .86rem; }
+/* Fenêtre centrée (la remise à zéro des marges de style.css annulait le centrage natif de <dialog>) */
+:root dialog.photo-dialog { margin: auto; max-height: calc(100vh - 32px); overflow: auto; }
+/* Photo de profil au format portrait 4:5 (identique au CV) */
+.photo-dialog-preview { width: 128px; height: 160px; border-radius: 10px; border: 1px solid var(--ui-border); background: var(--ui-surface-2) center / cover no-repeat; }
+.photo-step { display: flex; flex-direction: column; align-items: center; width: 100%; }
+.photo-step[hidden] { display: none; }
+.photo-crop-stage {
+    position: relative; width: 240px; height: 300px; overflow: hidden; border-radius: 10px;
+    background: #10231a; cursor: grab; touch-action: none; user-select: none; outline: none;
+    box-shadow: 0 0 0 1px var(--ui-border-strong);
+}
+.photo-crop-stage:focus-visible { box-shadow: 0 0 0 3px var(--ui-primary); }
+.photo-crop-stage.dragging { cursor: grabbing; }
+.photo-crop-stage img { position: absolute; top: 0; left: 0; max-width: none; transform-origin: 0 0; pointer-events: none; }
+.photo-crop-grid {
+    position: absolute; inset: 0; pointer-events: none; border-radius: 10px;
+    background:
+        linear-gradient(to right, transparent calc(33.33% - .5px), rgba(255,255,255,.55) calc(33.33% - .5px), rgba(255,255,255,.55) calc(33.33% + .5px), transparent calc(33.33% + .5px), transparent calc(66.66% - .5px), rgba(255,255,255,.55) calc(66.66% - .5px), rgba(255,255,255,.55) calc(66.66% + .5px), transparent calc(66.66% + .5px)),
+        linear-gradient(to bottom, transparent calc(33.33% - .5px), rgba(255,255,255,.55) calc(33.33% - .5px), rgba(255,255,255,.55) calc(33.33% + .5px), transparent calc(33.33% + .5px), transparent calc(66.66% - .5px), rgba(255,255,255,.55) calc(66.66% - .5px), rgba(255,255,255,.55) calc(66.66% + .5px), transparent calc(66.66% + .5px));
+    box-shadow: inset 0 0 0 2px rgba(255,255,255,.85);
+}
+.photo-zoom { display: flex; align-items: center; gap: .6rem; width: 240px; margin-top: .85rem; font-size: .85rem; font-weight: 600; color: var(--ui-text); }
+.photo-zoom input { flex: 1; accent-color: var(--ui-primary); }
+/* Grande photo de « Mon compte » : rectangle portrait, comme sur le CV */
+:root .account-identity .drav#dr-av { width: 80px; height: 100px; border-radius: 10px; font-size: 1.6rem; }
+.photo-dialog-status { min-height: 1.2em; margin: .75rem 0 .25rem; font-size: .86rem; color: var(--ui-muted); }
+.photo-dialog-actions { display: flex; gap: .5rem; flex-wrap: wrap; justify-content: center; margin-top: .5rem; }
+.photo-btn {
+    height: 38px; padding: 0 1rem; border-radius: 8px; font: inherit; font-size: .9rem; font-weight: 600; cursor: pointer;
+    border: 1px solid var(--ui-border-strong); background: var(--ui-surface); color: var(--ui-text);
+}
+.photo-btn:hover:not(:disabled) { background: var(--ui-surface-2); }
+.photo-btn-primary { background: var(--ui-primary); border-color: var(--ui-primary); color: #fff; }
+.photo-btn-primary:hover:not(:disabled) { background: var(--ui-primary-hover); }
+.photo-btn-danger { color: var(--ui-danger, #b42318); border-color: #f1c4c0; }
+.photo-btn:disabled { opacity: .6; cursor: wait; }
+.photo-btn[hidden] { display: none; }
+
+/* Avatars de candidats/interlocuteurs avec photo */
+:root .candidat-avatar.has-photo { border-radius: 50%; }
+
+/* Boutons « Exporter mon CV » (tableau de bord et page profil étudiant) */
+:root body.has-sidebar .pc-actions { display: flex; gap: .6rem; flex-wrap: wrap; }
+:root body.has-sidebar .btn-op.btn-op-cv {
+    background: var(--ui-surface) !important; color: var(--ui-primary) !important;
+    border: 1px solid var(--ui-border-strong) !important; text-decoration: none;
+}
+:root body.has-sidebar .btn-op.btn-op-cv:hover { background: var(--ui-surface-2) !important; }
+:root .hero-cv-btn {
+    display: inline-flex; align-items: center; height: 40px; padding: 0 1rem; border-radius: 8px;
+    background: var(--ui-primary); color: #fff; font-weight: 600; font-size: .9rem; text-decoration: none; white-space: nowrap;
+}
+:root .hero-cv-btn:hover { background: var(--ui-primary-hover); }
+
+/* Connexion : le lien « Mot de passe oublié ? » a la taille des libellés. */
+:root .auth-label-row .auth-link { font-size: .85rem; font-weight: 600; }
+
+/* Paramètres du compte (account-settings.js) — tous les rôles */
+
+:root .account-settings .set-row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .85rem 0; border-top: 1px solid var(--ui-border, #dfe7e1); }
+:root .account-settings .set-row:first-of-type { border-top: 0; padding-top: 0; }
+:root .account-settings .set-row h3 { margin: 0; font-size: .95rem; }
+:root .account-settings .set-row p { margin: .2rem 0 0; color: var(--ui-muted, #5c7064); font-size: .85rem; }
+:root .account-settings form { display: grid; gap: .6rem; max-width: 420px; margin-top: .6rem; }
+:root .account-settings form[hidden] { display: none; }
+:root .account-settings label { font-size: .82rem; font-weight: 600; color: var(--ui-text, #1d3326); display: grid; gap: .25rem; }
+:root .account-settings input:not([type=checkbox]) {
+    padding: .55rem .75rem; border: 1px solid var(--ui-border-strong, #c7d5cb); border-radius: 8px; font: inherit; font-size: .9rem;
+}
+:root .account-settings .set-actions { display: flex; gap: .5rem; flex-wrap: wrap; }
+:root .account-settings .btn-danger-outline {
+    padding: .5rem 1rem; border-radius: 8px; border: 1px solid #f1c4c0; background: #fff; color: #b42318; font: inherit; font-weight: 600; cursor: pointer;
+}
+:root .account-settings .btn-danger-outline:hover { background: #fdeceb; }
+:root .account-settings .btn-plain {
+    padding: .5rem 1rem; border-radius: 8px; border: 1px solid var(--ui-border-strong, #c7d5cb); background: #fff; color: var(--ui-text, #1d3326); font: inherit; font-weight: 600; cursor: pointer;
+}
+:root .account-settings .switch { display: inline-flex; align-items: center; gap: .5rem; font-weight: 600; cursor: pointer; }
+:root .account-settings .switch input { width: 18px; height: 18px; accent-color: var(--ui-primary, #22744b); }
+:root .account-settings .set-status { min-height: 1.1em; margin: .35rem 0 0; font-size: .85rem; color: var(--ui-muted, #5c7064); }
+:root .account-settings .set-status.err { color: #b42318; }
+:root .account-settings .set-status.ok { color: var(--ui-primary, #22744b); }
+:root .account-settings .set-btn-primary {
+    padding: .5rem 1rem; border-radius: 8px; border: 1px solid var(--ui-primary); background: var(--ui-primary); color: #fff; font: inherit; font-weight: 600; cursor: pointer;
+}
+:root .account-settings .set-btn-primary:hover { background: var(--ui-primary-hover); }
+:root .account-settings button:disabled { opacity: .6; cursor: wait; }
+:root .account-settings .set-row > div { min-width: 0; }
+@media (max-width: 640px) { :root .account-settings .set-row { flex-direction: column; align-items: flex-start; } }
+:root .account-settings :is(.btn-plain, .btn-danger-outline, .set-btn-primary) { font-size: .88rem; white-space: nowrap; }
+:root .account-settings a.btn-plain { display: inline-flex; align-items: center; text-decoration: none; }
+:root .account-settings a.btn-plain:hover, :root .account-settings button.btn-plain:hover:not(:disabled) { background: var(--ui-surface-muted, #f3f7f4); }
+:root .account-settings label[hidden] { display: none; }
+.code-step:empty { display: none; }
+.code-form { display: grid; gap: .55rem; max-width: 360px; margin-top: .6rem; }
+.code-row { display: flex; gap: .5rem; }
+.code-input { flex: 1; min-width: 0; height: 44px; padding: 0 .9rem; border: 1px solid var(--ui-border-strong, #c7d5cb); border-radius: 10px;
+    font: inherit; font-size: 1.25rem; font-weight: 600; letter-spacing: .35em; text-align: center; font-variant-numeric: tabular-nums; }
+.code-input:focus { outline: none; border-color: var(--ui-primary, #22744b); box-shadow: 0 0 0 3px var(--ui-primary-soft, #e7f1ea); }
+.code-submit { padding: 0 1.1rem; border-radius: 10px; border: 1px solid var(--ui-primary, #22744b); background: var(--ui-primary, #22744b); color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+.code-submit:disabled { opacity: .6; cursor: wait; }
+.code-status { margin: 0; font-size: .85rem; color: var(--ui-muted, #5c7064); }
+.code-status.is-error { color: #b42318; }
+.code-status.is-ok { color: var(--ui-primary, #22744b); }
+.code-actions { display: flex; gap: 1rem; flex-wrap: wrap; }
+.code-link { border: 0; background: none; padding: 0; color: var(--ui-primary, #22744b); font: inherit; font-size: .85rem; font-weight: 600; cursor: pointer; text-decoration: underline; }
+.code-link:disabled { opacity: .5; cursor: default; }
+
+/* =====================================================================
+   Tableau de bord étudiant — « Mon parcours en un regard » (compact)
+   ===================================================================== */
+:root .dash-summary .ps-body { display: grid; gap: 1.1rem; padding: 1.25rem 1.5rem 1.5rem; }
+:root .ps-head { display: flex; align-items: center; justify-content: space-between; gap: .75rem; margin-bottom: .75rem; }
+:root .ps-head h3 { margin: 0; font-size: .95rem; font-weight: 700; color: var(--ui-text); display: flex; align-items: center; gap: .5rem; }
+:root .ps-count {
+    min-width: 22px; height: 22px; padding: 0 .4rem; box-sizing: border-box; border-radius: 999px;
+    display: inline-flex; align-items: center; justify-content: center;
+    background: var(--ui-primary-soft); color: var(--ui-primary); font-size: .75rem; font-weight: 700;
+}
+:root .ps-legend { display: inline-flex; align-items: center; gap: .35rem; font-size: .78rem; color: var(--ui-muted); }
+:root .ps-legend .ps-dot + .ps-dot, :root .ps-legend .ps-dot-pending { margin-left: .5rem; }
+:root .ps-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ui-primary); display: inline-block; flex-shrink: 0; }
+:root .ps-dot-pending { background: #d98e04; }
+:root .ps-link { font-size: .84rem; font-weight: 600; color: var(--ui-primary); text-decoration: none; }
+:root .ps-link:hover { text-decoration: underline; }
+
+:root .ps-skills, :root .ps-col {
+    border: 1px solid var(--ui-border); border-radius: var(--ui-radius); background: var(--ui-surface); padding: 1rem 1.15rem;
+}
+:root .ps-groups { display: grid; gap: .55rem; }
+:root .ps-group { display: grid; grid-template-columns: 140px minmax(0, 1fr); gap: .75rem; align-items: baseline; padding: .45rem 0; border-top: 1px solid var(--ui-border); }
+:root .ps-group:first-child { border-top: 0; padding-top: 0; }
+:root .ps-group-name { font-size: .74rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--ui-muted); }
+:root .ps-chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: .4rem; }
+:root .ps-chip {
+    display: inline-flex; align-items: center; gap: .4rem; padding: .28rem .65rem; border-radius: 999px;
+    background: var(--ui-surface-2); border: 1px solid var(--ui-border); font-size: .84rem; font-weight: 500; color: var(--ui-text); cursor: default;
+}
+:root .ps-chip b { font-size: .7rem; font-weight: 700; color: var(--ui-primary); background: var(--ui-primary-soft); border-radius: 999px; padding: 0 .35rem; line-height: 1.5; }
+:root .ps-chip.is-pending { background: #fffaf0; border-color: #f3dfb4; }
+
+:root .ps-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.1rem; }
+:root .ps-list { list-style: none; margin: 0; padding: 0; }
+:root .ps-item { padding: .75rem 0; border-top: 1px solid var(--ui-border); }
+:root .ps-item:first-child { border-top: 0; padding-top: 0; }
+:root .ps-item-top { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
+:root .ps-item-top strong { font-size: .92rem; color: var(--ui-text); font-weight: 600; }
+:root .ps-live { font-size: .7rem; font-weight: 700; color: var(--ui-primary); background: var(--ui-primary-soft); border-radius: 999px; padding: .1rem .5rem; white-space: nowrap; }
+:root .ps-meta { margin: .15rem 0 0; font-size: .82rem; color: var(--ui-muted); }
+:root .ps-desc {
+    margin: .2rem 0 0; font-size: .82rem; color: var(--ui-muted); line-height: 1.45;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+:root .ps-tags { display: flex; flex-wrap: wrap; gap: .3rem; margin-top: .5rem; }
+:root .ps-tag { font-size: .74rem; padding: .12rem .5rem; border-radius: 6px; background: var(--ui-primary-soft); color: var(--ui-primary); font-weight: 600; }
+:root .ps-tag-more { background: var(--ui-surface-2); color: var(--ui-muted); }
+:root .ps-note { font-size: .76rem; color: var(--ui-muted); font-style: italic; }
+:root .ps-empty { font-size: .86rem; color: var(--ui-muted); margin: 0; list-style: none; }
+:root .ps-empty a { color: var(--ui-primary); font-weight: 600; }
+:root .ps-more-row { list-style: none; padding-top: .5rem; }
+:root .ps-more {
+    margin-top: .35rem; padding: .35rem .8rem; border-radius: 8px; border: 1px solid var(--ui-border-strong);
+    background: var(--ui-surface); color: var(--ui-primary); font: inherit; font-size: .82rem; font-weight: 600; cursor: pointer; justify-self: start;
+}
+:root .ps-more:hover { background: var(--ui-surface-2); }
+
+@media (max-width: 860px) {
+    :root .ps-grid { grid-template-columns: 1fr; }
+    :root .ps-group { grid-template-columns: 1fr; gap: .35rem; }
+    :root .dash-summary .ps-body { padding: 1rem; }
+}
+
+/* Détail d'une offre (recruteur) : les blocs de compétences passent à la ligne et restent dans leur colonne. */
+:root body.has-sidebar .recruit-detail-competences { grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); align-items: start; }
+:root body.has-sidebar .recruit-detail-competences .recruit-comp-box { min-width: 0; }
+:root body.has-sidebar .recruit-detail-competences .recruit-tag { white-space: normal; min-width: 0; overflow-wrap: anywhere; }
+:root body.has-sidebar .recruit-detail-competences .recruit-tag-row .recruit-badge { white-space: nowrap; flex-shrink: 0; }
+:root body.has-sidebar .recruit-detail-competences .recruit-warning { white-space: normal; }
+
+/* Page candidats d'une offre : note privée repliable + confirmation après décision */
+:root details.note-interne-box { margin-top: .75rem; border: 1px dashed var(--ui-border-strong); border-radius: 8px; padding: .5rem .8rem; background: var(--ui-surface-2); }
+:root details.note-interne-box summary { cursor: pointer; font-size: .82rem; font-weight: 600; color: var(--ui-muted); list-style: none; }
+:root details.note-interne-box summary::-webkit-details-marker { display: none; }
+:root details.note-interne-box summary::before { content: "✎ "; }
+:root details.note-interne-box[open] summary { margin-bottom: .5rem; }
+:root details.note-interne-box textarea {
+    width: 100%; box-sizing: border-box; font: inherit; font-size: .86rem; padding: .5rem .6rem; resize: vertical;
+    border: 1px solid var(--ui-border-strong); border-radius: 6px; background: var(--ui-surface); margin-bottom: .45rem;
+}
+:root details.note-interne-box .recruit-btn { font-size: .8rem; padding: .3rem .7rem; }
+.recruit-toast {
+    position: fixed; right: 1.5rem; bottom: 1.5rem; z-index: 2000; max-width: min(420px, calc(100vw - 32px));
+    background: var(--ui-primary); color: #fff; padding: .85rem 1.1rem; border-radius: 10px; font-weight: 600; font-size: .9rem;
+    box-shadow: 0 12px 32px rgba(10, 30, 20, .25); opacity: 0; transform: translateY(10px); transition: opacity .2s, transform .2s; pointer-events: none;
+}
+.recruit-toast.show { opacity: 1; transform: none; }
+
+/* Admin — page « Mon compte » */
+:root .admin-account-page { max-width: 860px; }
+:root .admin-account-head { display: flex; align-items: center; gap: .9rem; margin-bottom: 1.1rem; padding-bottom: 1rem; border-bottom: 1px solid var(--ui-border); }
+:root .admin-account-photo { width: 64px; height: 64px; border-radius: 50%; display: inline-block; border: 1px solid var(--ui-border); overflow: hidden; cursor: pointer; }
+:root .admin-account-head strong { display: block; font-size: 1.05rem; color: var(--ui-text); }
+:root .admin-account-head span:not(.admin-account-photo) { font-size: .85rem; color: var(--ui-muted); }
+
+/* Paramètres : préférences d'emails */
+:root .account-settings .set-row-stack { align-items: flex-start; }
+:root .account-settings .set-checks { display: grid; gap: .45rem; margin: .6rem 0 .2rem; }
+:root .account-settings label.set-check { display: flex; flex-direction: row; align-items: flex-start; font-weight: 400; gap: .55rem; font-size: .88rem; cursor: pointer; }
+:root .account-settings .set-check input { margin-top: .2rem; accent-color: var(--ui-primary, #22744b); width: 16px; height: 16px; }
+:root .account-settings .set-row .set-note { margin: .4rem 0 0; font-size: .8rem; color: #8a5a00; }
+
+/* Toutes les fenêtres de dialogue restent centrées (la remise à zéro des marges de style.css annulait le centrage natif). */
+:root dialog[open] { margin: auto; max-height: calc(100vh - 32px); overflow: auto; }
+.visually-hidden { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* Barre de filtres commune (listes des espaces connectés) */
+.filter-bar { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin: 0 0 1rem; }
+.filter-bar select, .filter-bar input[type="search"] { height: 38px; padding: 0 .75rem; border: 1px solid var(--ui-border-strong, #c7d5cb); border-radius: 999px; background: var(--ui-surface, #fff); color: var(--ui-text, #1d3326); font: inherit; font-size: .86rem; max-width: 100%; }
+.filter-bar select { padding-right: 2rem; cursor: pointer; }
+.filter-bar input[type="search"] { border-radius: 10px; min-width: min(260px, 100%); }
+.filter-bar select:focus, .filter-bar input[type="search"]:focus { outline: none; border-color: var(--ui-primary, #22744b); box-shadow: 0 0 0 3px var(--ui-primary-soft, #e7f1ea); }
+.filter-bar .filter-select { display: inline-flex; }
+.filter-bar .filter-grow { flex: 1 1 220px; }
+.filter-bar .filter-grow input { width: 100%; }
+.filter-reset { border: 0; background: none; color: var(--ui-primary, #22744b); font: inherit; font-size: .84rem; font-weight: 600; cursor: pointer; text-decoration: underline; padding: .3rem; }
+.filter-count { margin-left: auto; font-size: .84rem; color: var(--ui-muted, #5c7064); }
+.filter-bar .filter-select { min-width: 0; max-width: 100%; }
+/* Les éléments positionnés d'un tableau défilant (infobulles, textes pour lecteurs d'écran) restent dans son cadre. */
+.table-responsive { position: relative; }
+@media (max-width: 640px) {
+    .filter-bar select, .filter-bar .filter-select { flex: 1 1 100%; }
+    /* Un intitulé d'option long ne doit pas élargir la page. */
+    .filter-bar .filter-select select { width: 100%; min-width: 0; text-overflow: ellipsis; }
+    .filter-count { margin-left: 0; }
+}
+
+/* Bandeau de bienvenue (inscription Google / GitHub) */
+.welcome-banner { display: flex; gap: .75rem; align-items: flex-start; padding: .9rem 1.1rem; margin: 0 0 1.2rem; border-radius: 12px; background: var(--ui-primary-soft, #e7f1ea); border: 1px solid #bfdcc9; color: var(--ui-text, #1d3326); font-size: .9rem; line-height: 1.5; }
+.welcome-banner strong { white-space: nowrap; color: var(--ui-primary, #22744b); }
+.welcome-banner span { flex: 1; }
+.welcome-banner button { border: 0; background: none; font-size: 1.3rem; line-height: 1; cursor: pointer; color: var(--ui-muted, #5c7064); }
+@media (max-width: 640px) { .welcome-banner { flex-wrap: wrap; } }

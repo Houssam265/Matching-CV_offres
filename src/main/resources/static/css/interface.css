@@ -171,7 +171,6 @@ body { font-family: 'Segoe UI', Arial, sans-serif; }
 .app-topbar { min-height: 72px; padding-left: 2rem; padding-right: 2rem; }
 .dh, .recruit-hero, .profil-hero, .reco-hero, .coach-page-hero, .ch, .nh, .page-banner { background: #15432c; }
 .workspace-hero { margin: 1.5rem 2rem 0; border-radius: 18px; min-height: 255px; padding: 2.3rem !important; isolation: isolate; }
-.workspace-hero .workspace-hero-photo { position: absolute; inset: 0 0 0 53%; max-width: none; margin: 0; z-index: -1; background: linear-gradient(90deg,#15432c 0%,#15432c30 55%,#15432c20),url('/images/rencontre-professionnelle.png') center 43% / cover; }
 .workspace-hero .dhi, .workspace-hero .recruit-hero-inner { display: block; }
 .workspace-hero .dhi > div:first-child, .workspace-hero .recruit-hero-text { width: 58%; }
 .workspace-hero .dhi > div:last-child:not(:first-child) { margin-top: 1.5rem; }
@@ -201,7 +200,7 @@ body { font-family: 'Segoe UI', Arial, sans-serif; }
 .recruit-stat-icon-wrap { width: 36px; height: 36px; }.recruit-stat-desc { line-height: 1.6; }
 .pc, .recruit-profile-card { background: linear-gradient(110deg,#fff,#f0f5ee); border-color: #d9e6db; }
 .recruit-profile-card { padding: 1.4rem; }.ds-header { background: #f3f6f1; }
-.auth-main { max-width: none; }.auth-photo-panel { min-height: 700px; align-items: end; background: linear-gradient(0deg,#0c2f1ee8 0%,#0c2f1e45 65%,#0c2f1e10),url('/images/rencontre-professionnelle.png') 45% center / cover; }
+.auth-main { max-width: none; }.auth-photo-panel { min-height: 700px; align-items: end; background: linear-gradient(0deg,#0c2f1ee8 0%,#0c2f1e45 65%,#0c2f1e10),radial-gradient(circle at 20% 15%,#2f8a5c55,transparent 55%),#0c2f1e; }
 .auth-photo-panel .auth-panel-content { padding: 0; max-width: 500px; }.auth-photo-panel .auth-panel-title { line-height: 1.15; font-size: clamp(2rem,3vw,3rem); font-weight: 600; }
 .auth-photo-panel .auth-panel-subtitle { color: #e0eae3; font-size: .95rem; }.auth-panel-right { background: #fcfdfb; }
 .auth-form-container { max-width: 440px; }.auth-input { min-height: 50px; }.auth-role-btn { min-height: 48px; }.portal-error-link { display: block; margin-top: .5rem; }
@@ -222,8 +221,7 @@ body { font-family: 'Segoe UI', Arial, sans-serif; }
     .entry-main h1 { font-size: 2.8rem; }.entry-intro { max-width: 100%; }.welcome-copy { padding: 0; }
     .journey-grid { grid-template-columns: 1fr; gap: 1.5rem; }.journey-section { margin-top: 3rem; }
     .journey-grid article { padding-left: 3.5rem; position: relative; }.journey-grid article > span { position: absolute; left: 0; top: 0; }
-    .workspace-hero { margin: 1rem 1rem 0; padding: 1.5rem !important; }.workspace-hero .workspace-hero-photo { left: 35%; opacity: .3; }
-    .workspace-hero .dhi > div:first-child, .workspace-hero .recruit-hero-text { width: 100%; }
+    .workspace-hero { margin: 1rem 1rem 0; padding: 1.5rem !important; }    .workspace-hero .dhi > div:first-child, .workspace-hero .recruit-hero-text { width: 100%; }
     .db, .recruit-main { padding-left: 1rem; padding-right: 1rem; }
     .launch-grid { grid-template-columns: 1fr; }.launch-card { display: grid; grid-template-columns: 40px 1fr; column-gap: 1rem; padding: 1.1rem; }
     .launch-card .launch-icon { grid-row: 1 / 4; }.launch-card h3 { margin: 0 1rem .3rem 0; }.launch-card p { max-width: none; }.launch-link { grid-column: 2; margin-top: .6rem; }.launch-number { display: none; }

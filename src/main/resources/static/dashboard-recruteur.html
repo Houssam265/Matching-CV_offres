@@ -5,10 +5,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Tableau de bord Recruteur — Matching CV-Offres</title>
-    <script src="/js/session.js"></script>
-    <script>MatchingCVSession.protect('RECRUTEUR');</script>
-    <script src="https://cdn.jsdelivr.net/npm/sockjs-client@1/dist/sockjs.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/stompjs@2.3.3/lib/stomp.min.js"></script>
+    <script src="/js/session.js" data-protect="RECRUTEUR"></script>
+    <script src="/js/vendor/sockjs-1.6.1.min.js"></script>
+    <script src="/js/vendor/stomp-2.3.3.min.js"></script>
     <link rel="stylesheet" href="/css/style.css">
     <link rel="stylesheet" href="/css/recruteur.css">
     <link rel="stylesheet" href="/css/notifications.css">
@@ -16,8 +15,8 @@
     <script src="/js/notifications.js" defer></script>
     <script src="/js/recruteur.js" defer></script>
     <link rel="stylesheet" href="/css/interface.css" />
-<link rel="stylesheet" href="/css/sidebar.css?v=3"><link rel="stylesheet" href="/css/navigation.css?v=3"></head>
-<body class="has-sidebar" data-page="dashboard"><script>try{document.body.classList.toggle('sidebar-pinned',localStorage.getItem('matchingcv_sidebar_pinned')!=='false');}catch(e){document.body.classList.add('sidebar-pinned');}document.body.classList.add('navigation-loading');</script>
+<link rel="stylesheet" href="/css/sidebar.css?v=3"><link rel="stylesheet" href="/css/navigation.css?v=3"><link rel="stylesheet" href="/css/theme.css"><link rel="icon" href="/favicon.svg" type="image/svg+xml"></head>
+<body class="has-sidebar" data-page="dashboard"><script src="/js/shell-boot.js"></script>
 <a class="skip-link" href="#main-content">Aller au contenu</a>
     <!-- BACKDROP OVERLAY SUR MOBILE -->
     <div class="sidebar-backdrop" id="sidebar-backdrop"></div>
@@ -98,7 +97,6 @@
                                 </svg>
                             </span>
                             <span class="sidebar-link-label">Publier une offre</span>
-                            <span class="sidebar-badge-new">Publier</span>
                         </a>
                     </li>
                     <li class="sidebar-item">
@@ -203,7 +201,7 @@
         </header>
 
     <!-- HERO BANNER -->
-    <header class="recruit-hero workspace-hero"><div class="workspace-hero-photo" aria-hidden="true"></div>
+    <header class="recruit-hero workspace-hero">
         <div class="recruit-hero-inner">
             <div class="recruit-hero-text">
                 <div class="recruit-hero-badge">
@@ -346,7 +344,7 @@
                     <span class="recruit-stat-badge online" style="background:#f3faf6; color:#38ca81; border:1px solid #d8ede2;">Calcul pondéré (non IA)</span>
                 </div>
                 <h2>Matching par compétences</h2>
-                <span class="recruit-count teal" style="font-size: 1.45rem;">Pondération objective</span>
+                <span class="recruit-count teal" style="font-size: 1.1rem !important; line-height:1.3;">Pondération objective</span>
                 <p class="recruit-stat-desc" style="font-size: 0.76rem; line-height: 1.35; margin-top: 0.35rem; color: #476958;">
                     <strong>Requises :</strong> pénalisantes si absentes.<br>
                     <strong>Atouts :</strong> points bonus.<br>
@@ -448,7 +446,7 @@
                     </div>
                     <h2>Candidatures acceptées</h2>
                     <span id="dash-cand-acceptees" class="recruit-count" style="color:#059669;">0</span>
-                    <p class="recruit-stat-desc">Coordonnées email débloquées</p>
+                    <p class="recruit-stat-desc">Candidats retenus, à contacter via la messagerie</p>
                 </article>
 
                 <article class="recruit-stat-card" style="background:#FFFFFF;">
@@ -567,5 +565,6 @@
 
     <script src="/js/portal-shell.js"></script><script src="/js/sidebar.js?v=2.0"></script>
     <script src="/js/experience.js" defer></script>
+<script src="/js/profile-photo.js" defer></script>
 </body>
 </html>

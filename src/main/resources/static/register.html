@@ -1,232 +1,136 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="fr">
 <head>
-    <script src="/js/api-client.js"></script>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="Créez votre compte Matching CV-Offres — Utilisateur ou Recruteur, c'est gratuit." />
-    <title>Cr&eacute;er un compte &mdash; Matching CV-Offres</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link rel="stylesheet" href="/css/style.css" />
-    <link rel="stylesheet" href="/css/auth.css" />
-    <link rel="icon" href="/favicon.svg" />
-    <link rel="stylesheet" href="/css/interface.css" />
+ <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+ <title>Créer un compte — MatchingCV</title>
+ <meta name="description" content="Créez gratuitement votre compte MatchingCV, candidat ou recruteur.">
+ <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+ <link rel="manifest" href="/site.webmanifest"><meta name="theme-color" content="#1f6f47">
+ <script src="/js/api-client.js"></script>
+ <script src="/js/auth-extras.js"></script>
+ <link rel="stylesheet" href="/css/public.css">
 </head>
-<body class="auth-body">
-<a class="skip-link" href="#main-content">Aller au contenu</a>
+<body class="public login-page">
+ <a class="skip-link" href="#main-content">Aller au contenu</a>
+ <header class="site-header">
+  <div class="wrap">
+   <a class="brand" href="/index.html" aria-label="MatchingCV, accueil"><svg class="brand-logo" width="30" height="30" viewBox="0 0 28 28" fill="none" aria-hidden="true"><circle cx="14" cy="14" r="13" stroke="url(#lg-site)" stroke-width="2"/><path d="M8 14l4 4 8-8" stroke="url(#lg-site)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><defs><linearGradient id="lg-site" x1="0" y1="0" x2="28" y2="28" gradientUnits="userSpaceOnUse"><stop stop-color="#2e9c65"/><stop offset="1" stop-color="#1f6f47"/></linearGradient></defs></svg><span class="brand-name">Matching<b>CV</b></span></a>
+   <nav class="site-nav" aria-label="Navigation principale">
+    <a class="link" href="/index.html">Accueil</a>
+    <a class="link" href="/index.html#comment">Comment ça marche</a>
+    <a class="link" href="/index.html#recruteurs">Recruteurs</a>
+    <a class="btn btn-ghost" href="/login.html">Se connecter</a>
+    <a class="btn btn-primary" href="/register.html?espace=utilisateur" aria-current="page">Créer un compte</a>
+   </nav>
+  </div>
+ </header>
+ <main id="main-content" class="login-shell">
+  <div class="login-card register-card">
+   <h1>Créer un compte</h1>
+   <p class="login-sub">C’est gratuit et rapide · <span id="portal-label">Espace utilisateur</span></p>
 
-    <!-- NAVBAR LÉGÈRE -->
-    <nav class="navbar" id="navbar" role="navigation" aria-label="Navigation principale">
-        <div class="nav-inner">
-            <a href="/index.html" class="nav-logo" id="nav-logo">
-                <span class="logo-mark">
-                    <svg width="28" height="28" viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg">
-                        <circle cx="14" cy="14" r="13" stroke="url(#lg1)" stroke-width="2"/>
-                        <path d="M8 14l4 4 8-8" stroke="url(#lg1)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
-                        <defs>
-                            <linearGradient id="lg1" x1="0" y1="0" x2="28" y2="28" gradientUnits="userSpaceOnUse">
-                                <stop stop-color="#2e9c65"/>
-                                <stop offset="1" stop-color="#2e8b5d"/>
-                            </linearGradient>
-                        </defs>
-                    </svg>
-                </span>
-                <span class="logo-text">Matching<strong>CV</strong></span>
-            </a>
+   <div class="role-switch" id="role-toggle" role="group" aria-label="Type de compte">
+    <button type="button" class="auth-role-btn active" id="role-etudiant" data-role="ETUDIANT">Je cherche un stage ou un emploi</button>
+    <button type="button" class="auth-role-btn" id="role-recruteur" data-role="RECRUTEUR">Je recrute</button>
+   </div>
 
+   <div id="register-alert" class="auth-alert" role="alert" style="display:none;"></div>
 
+   <form id="register-form" novalidate>
+    <input type="hidden" id="register-role" name="role" value="ETUDIANT">
 
-            <div class="nav-cta"><a href="/index.html" class="auth-link">Choisir un espace</a></div>
-            <button class="nav-burger" id="nav-burger" aria-label="Menu" aria-expanded="false">
-                <span></span><span></span><span></span>
-            </button>
-        </div>
-    </nav>
+    <div class="field-pair">
+     <div class="field">
+      <label class="visually-hidden" for="reg-prenom">Prénom</label>
+      <input type="text" id="reg-prenom" name="prenom" class="auth-input" placeholder="Prénom" required autocomplete="given-name">
+      <span class="auth-field-error" id="error-prenom"></span>
+     </div>
+     <div class="field">
+      <label class="visually-hidden" for="reg-nom">Nom</label>
+      <input type="text" id="reg-nom" name="nom" class="auth-input" placeholder="Nom" required autocomplete="family-name">
+      <span class="auth-field-error" id="error-nom"></span>
+     </div>
+    </div>
 
-    <!-- LAYOUT SPLIT -->
-    <main id="main-content" class="auth-main auth-main-register">
+    <div class="field">
+     <label class="visually-hidden" for="reg-email">Adresse email</label>
+     <div class="input-wrap">
+      <input type="email" id="reg-email" name="email" class="auth-input" placeholder="Adresse email" required autocomplete="email">
+      <span class="auth-input-status" id="email-status" aria-live="polite"></span>
+     </div>
+     <span class="auth-field-error" id="error-reg-email"></span>
+    </div>
 
-        <!-- PANNEAU GAUCHE : DÉCORATIF -->
-<aside class="auth-panel-left auth-photo-panel"><div class="auth-panel-content">
-    <p class="entry-kicker" style="color:#b6ddd4">Votre espace professionnel</p>
-    <h2 class="auth-panel-title">Les bonnes compétences.<br>Les bonnes rencontres.</h2>
-    <p class="auth-panel-subtitle">Derrière chaque compétence, une personne.<br>Derrière chaque rencontre, une opportunité.</p>
-    </div></aside>
+    <div class="field">
+     <label class="visually-hidden" for="reg-password">Mot de passe</label>
+     <div class="input-wrap">
+      <input type="password" id="reg-password" name="motDePasse" class="auth-input" placeholder="Nouveau mot de passe" required autocomplete="new-password" minlength="10">
+      <button type="button" class="auth-toggle-pwd" id="toggle-reg-pwd" aria-label="Voir le mot de passe"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></button>
+     </div>
+     <div class="pwd-strength-bar" id="pwd-strength-bar" aria-hidden="true"><div class="pwd-strength-fill" id="pwd-strength-fill"></div></div>
+     <span class="auth-field-hint" id="pwd-strength-label">Au moins 10 caractères</span>
+     <span class="auth-field-error" id="error-reg-password"></span>
+    </div>
 
-        <!-- PANNEAU DROIT : FORMULAIRE -->
-        <section class="auth-panel-right auth-panel-right-scroll">
-            <div class="auth-form-container">
+    <div class="reg-extra" id="etudiant-fields">
+     <div class="field">
+      <label class="visually-hidden" for="reg-filiere">Filière d’études</label>
+      <input type="text" id="reg-filiere" name="filiere" class="auth-input" autocomplete="off" placeholder="Filière d’études (facultatif)">
+     </div>
+     <div class="field">
+      <label class="visually-hidden" for="reg-etablissement">Établissement</label>
+      <input type="text" id="reg-etablissement" name="etablissement" class="auth-input" autocomplete="off" placeholder="École ou université (facultatif)">
+     </div>
+    </div>
 
-                <div class="portal-context"><span id="portal-label">Votre compte</span><a href="/index.html">Changer d’espace</a></div>
-                <div class="auth-form-header">
-                    <h1 class="auth-form-title">Cr&eacute;er un compte</h1>
-                    <p class="auth-form-subtitle">
-                        D&eacute;j&agrave; inscrit&nbsp;?
-                        <a href="/login.html" class="auth-link" id="link-to-login">Se connecter</a>
-                    </p>
-                </div>
+    <div class="reg-extra" id="recruteur-fields" style="display:none;">
+     <div class="field">
+      <label class="visually-hidden" for="reg-entreprise">Nom de l’entreprise</label>
+      <input type="text" id="reg-entreprise" name="nomEntreprise" class="auth-input" placeholder="Nom de l’entreprise" autocomplete="organization">
+     </div>
+     <div class="field">
+      <label class="visually-hidden" for="reg-secteur">Secteur d’activité</label>
+      <input type="text" id="reg-secteur" name="secteurActivite" class="auth-input" placeholder="Secteur d’activité (facultatif)">
+     </div>
+    </div>
 
-                <!-- Choix du rôle -->
-                <div class="auth-role-toggle" id="role-toggle" role="group" aria-label="Choisissez votre profil">
-                    <button type="button" class="auth-role-btn active" id="role-etudiant" data-role="ETUDIANT">
-                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
-                        Utilisateur
-                    </button>
-                    <button type="button" class="auth-role-btn" id="role-recruteur" data-role="RECRUTEUR">
-                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/><line x1="12" y1="12" x2="12" y2="16"/><line x1="10" y1="14" x2="14" y2="14"/></svg>
-                        Recruteur
-                    </button>
-                </div>
+    <p class="auth-legal">En cliquant sur « Créer mon compte », vous acceptez notre <a href="/confidentialite.html">politique de confidentialité</a>. Vos coordonnées ne sont jamais partagées sans votre accord.</p>
 
-                <!-- Alert Box -->
-                <div id="register-alert" class="auth-alert" role="alert" style="display:none;"></div>
+    <button type="submit" class="auth-submit-btn" id="btn-register">
+     <span class="btn-label">Créer mon compte</span>
+     <span class="btn-spinner" aria-hidden="true"></span>
+    </button>
+   </form>
 
-                <form id="register-form" class="auth-form" novalidate>
-                    <input type="hidden" id="register-role" name="role" value="ETUDIANT" />
+   <div class="divider">ou</div>
 
-                    <div class="auth-field-row">
-                        <div class="auth-field-group">
-                            <label for="reg-prenom" class="auth-label">Pr&eacute;nom <span class="auth-req">*</span></label>
-                            <div class="auth-input-wrap">
-                                <svg class="auth-input-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-                                <input type="text" id="reg-prenom" name="prenom" class="auth-input" placeholder="Yassine" required autocomplete="given-name" />
-                            </div>
-                            <span class="auth-field-error" id="error-prenom"></span>
-                        </div>
+   <div class="social-login">
+    <button type="button" class="social-btn" data-provider="google" disabled aria-describedby="social-soon">
+     <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.9 1.2 8 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.9 1.2 8 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>
+     <span>S’inscrire avec Google</span>
+    </button>
+    <button type="button" class="social-btn" data-provider="github" disabled aria-describedby="social-soon">
+     <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 .5C5.7.5.5 5.7.5 12a11.5 11.5 0 0 0 7.9 10.9c.6.1.8-.3.8-.6v-2c-3.2.7-3.9-1.5-3.9-1.5-.5-1.3-1.3-1.7-1.3-1.7-1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.7 1.3 3.4 1 .1-.8.4-1.3.7-1.6-2.6-.3-5.3-1.3-5.3-5.7 0-1.3.5-2.3 1.2-3.1-.1-.3-.5-1.5.1-3.1 0 0 1-.3 3.2 1.2a11 11 0 0 1 5.8 0c2.2-1.5 3.2-1.2 3.2-1.2.6 1.6.2 2.8.1 3.1.8.8 1.2 1.9 1.2 3.1 0 4.4-2.7 5.4-5.3 5.7.4.4.8 1.1.8 2.2v3.2c0 .3.2.7.8.6A11.5 11.5 0 0 0 23.5 12C23.5 5.7 18.3.5 12 .5z"/></svg>
+     <span>S’inscrire avec GitHub</span>
+    </button>
+    <p class="social-soon" id="social-soon">Inscription avec Google et GitHub : bientôt disponible.</p>
+   </div>
+  </div>
 
-                        <div class="auth-field-group">
-                            <label for="reg-nom" class="auth-label">Nom <span class="auth-req">*</span></label>
-                            <div class="auth-input-wrap">
-                                <svg class="auth-input-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-                                <input type="text" id="reg-nom" name="nom" class="auth-input" placeholder="Bencherki" required autocomplete="family-name" />
-                            </div>
-                            <span class="auth-field-error" id="error-nom"></span>
-                        </div>
-                    </div>
+  <div class="login-card login-signup">
+   Vous avez déjà un compte ? <a href="/login.html" id="link-to-login">Se connecter</a>
+  </div>
 
-                    <div class="auth-field-group">
-                        <label for="reg-email" class="auth-label">Adresse email <span class="auth-req">*</span></label>
-                        <div class="auth-input-wrap">
-                            <svg class="auth-input-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
-                            <input type="email" id="reg-email" name="email" class="auth-input" placeholder="votre@email.com" required autocomplete="email" />
-                            <span class="auth-input-status" id="email-status" aria-live="polite"></span>
-                        </div>
-                        <span class="auth-field-error" id="error-reg-email"></span>
-                    </div>
+  <nav class="login-links" aria-label="Liens">
+   <a href="/index.html">Accueil</a><a href="/login.html">Connexion</a><a href="/confidentialite.html">Confidentialité</a>
+   <span>© 2026 MatchingCV</span>
+  </nav>
+ </main>
 
-                    <div class="auth-field-group">
-                        <label for="reg-password" class="auth-label">Mot de passe <span class="auth-req">*</span></label>
-                        <div class="auth-input-wrap">
-                            <svg class="auth-input-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-                            <input type="password" id="reg-password" name="motDePasse" class="auth-input" placeholder="&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;" required autocomplete="new-password" minlength="10" />
-                            <button type="button" class="auth-toggle-pwd" id="toggle-reg-pwd" aria-label="Voir le mot de passe">
-                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
-                            </button>
-                        </div>
-                        <!-- Indicateur de force du mot de passe -->
-                        <div class="pwd-strength-bar" id="pwd-strength-bar" aria-hidden="true">
-                            <div class="pwd-strength-fill" id="pwd-strength-fill"></div>
-                        </div>
-                        <span class="auth-field-hint" id="pwd-strength-label">Au moins 10 caract&egrave;res</span>
-                        <span class="auth-field-error" id="error-reg-password"></span>
-                    </div>
-
-                    <!-- Champs spécifiques pour Utilisateur -->
-                    <div class="auth-etudiant-fields" id="etudiant-fields">
-                        <div class="auth-field-group">
-                            <label for="reg-filiere" class="auth-label">Fili&egrave;re d&apos;&eacute;tudes</label>
-                            <div class="auth-input-wrap">
-                                <svg class="auth-input-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
-                                <input type="text" id="reg-filiere" name="filiere" class="auth-input" placeholder="ex. G&eacute;nie Informatique (GI3)" list="filieres-list" />
-                                <datalist id="filieres-list">
-                                    <option value="Génie Informatique (GI3)"></option>
-                                    <option value="Génie Télécoms & Réseaux (GTR)"></option>
-                                    <option value="Génie Mécatronique"></option>
-                                    <option value="Génie Civil"></option>
-                                    <option value="Supply Chain Management"></option>
-                                </datalist>
-                            </div>
-                        </div>
-
-                        <div class="auth-field-group">
-                            <label for="reg-etablissement" class="auth-label">&Eacute;tablissement / &Eacute;cole</label>
-                            <div class="auth-input-wrap">
-                                <svg class="auth-input-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M3 10h18M5 6l7-3 7 3M4 10v11M20 10v11M8 14v3M12 14v3M16 14v3"/></svg>
-                                <input type="text" id="reg-etablissement" name="etablissement" class="auth-input" placeholder="ex. ENSA T&eacute;touan" list="ecoles-list" />
-                                <datalist id="ecoles-list">
-                                    <option value="ENSA Tétouan"></option>
-                                    <option value="ENSA Tanger"></option>
-                                    <option value="ENSAM"></option>
-                                    <option value="EMI"></option>
-                                    <option value="ENSIAS"></option>
-                                    <option value="FST Tanger"></option>
-                                </datalist>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Champs supplémentaires pour Recruteur (masqués par défaut) -->
-                    <div class="auth-recruteur-fields" id="recruteur-fields" style="display:none;">
-                        <div class="auth-field-group">
-                            <label for="reg-entreprise" class="auth-label">Nom de l&apos;entreprise</label>
-                            <div class="auth-input-wrap">
-                                <svg class="auth-input-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/></svg>
-                                <input type="text" id="reg-entreprise" name="nomEntreprise" class="auth-input" placeholder="Safran, OCP, AMSN..." autocomplete="organization" />
-                            </div>
-                        </div>
-
-                        <div class="auth-field-group">
-                            <label for="reg-secteur" class="auth-label">Secteur d&apos;activit&eacute;</label>
-                            <div class="auth-input-wrap">
-                                <svg class="auth-input-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
-                                <input type="text" id="reg-secteur" name="secteurActivite" class="auth-input" placeholder="Informatique, Industrie, Finance..." />
-                            </div>
-                        </div>
-                    </div>
-
-                    <button type="submit" class="auth-submit-btn" id="btn-register">
-                        <span class="btn-label">Cr&eacute;er mon compte gratuitement</span>
-                        <span class="btn-spinner" aria-hidden="true"></span>
-                    </button>
-
-                    <p class="auth-legal">
-                        En vous inscrivant, vous acceptez nos
-                        <a href="#">Conditions d&rsquo;utilisation</a> et notre
-                        <a href="/confidentialite.html">Politique de confidentialit&eacute;</a>.
-                    </p>
-
-                </form>
-
-            </div>
-        </section>
-
-    </main>
-
-    <script src="/js/auth.js"></script>
+ <script src="/js/email-code.js"></script>
+ <script src="/js/auth.js"></script>
     <script src="/js/portal.js" defer></script>
     <script src="/js/session.js"></script>
-    <script>
-        // Rediriger si déjà connecté
-        (function() {
-            var u = MatchingCVSession.read();
-            if (u && u.role) {
-                window.location.replace(
-                    u.role === 'ETUDIANT' ? '/dashboard-etudiant.html' :
-                    u.role === 'RECRUTEUR' ? '/dashboard-recruteur.html' : '/competences.html'
-                );
-            }
-        })();
-        document.addEventListener('DOMContentLoaded', () => {
-            // Pré-sélection du rôle si passé dans l'URL (?role=RECRUTEUR)
-            const urlParams = new URLSearchParams(window.location.search);
-            const roleParam = urlParams.get('role');
-            if (roleParam === 'RECRUTEUR') {
-                const btnRecruteur = document.getElementById('role-recruteur');
-                if (btnRecruteur) btnRecruteur.click();
-            }
-            initRegisterPage();
-        });
-    </script>
+    <script src="/js/auth-page.js" data-page="register"></script>
 </body>
 </html>

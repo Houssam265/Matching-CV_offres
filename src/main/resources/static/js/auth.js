@@ -144,25 +144,12 @@ function initLoginPage() {
             const res = await fetch('/api/auth/connexion', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-                body: JSON.stringify({ email, motDePasse, role: new URLSearchParams(location.search).get('espace') === 'admin' ? 'ADMIN' : (new URLSearchParams(location.search).get('espace') === 'recruteur' ? 'RECRUTEUR' : 'ETUDIANT') })
+                body: JSON.stringify({ email, motDePasse })
             });
 
             const data = await res.json().catch(() => null);
 
             if (res.ok && data) {
-                const espace = new URLSearchParams(window.location.search).get('espace');
-                const expectedRole = espace === 'recruteur' ? 'RECRUTEUR' : 'ETUDIANT';
-                if (data.role !== 'ADMIN' && data.role !== expectedRole) {
-                    const destination = data.role === 'RECRUTEUR' ? 'recruteur' : 'utilisateur';
-                    showAlert('login-alert', `Ce compte appartient à l’espace ${destination}. Changez d’espace pour vous connecter.`, 'danger');
-                    document.getElementById('login-password').value = '';
-                    const link = document.createElement('a');
-                    link.className = 'auth-link portal-error-link';
-                    link.href = `/login.html?espace=${destination}`;
-                    link.textContent = `Accéder à l’espace ${destination}`;
-                    document.getElementById('login-alert').appendChild(link);
-                    return;
-                }
                 // Sauvegarde de la session en localStorage
                 localStorage.setItem('matchingcv_user', JSON.stringify({
                     id: data.id,
@@ -311,17 +298,18 @@ function initRegisterPage() {
                     role: data.role
                 }));
 
-                showAlert('register-alert', data.message || 'Compte créé avec succès ! Redirection...', 'success');
+                const espace = data.role === 'ETUDIANT' ? '/dashboard-etudiant.html'
+                    : data.role === 'RECRUTEUR' ? '/dashboard-recruteur.html' : '/index.html';
 
-                setTimeout(() => {
-                    if (data.role === 'ETUDIANT') {
-                        window.location.href = '/dashboard-etudiant.html';
-                    } else if (data.role === 'RECRUTEUR') {
-                        window.location.href = '/dashboard-recruteur.html';
-                    } else {
-                        window.location.href = '/index.html';
-                    }
-                }, 1500);
+                // Vérification de l'adresse par code à 6 chiffres (si l'envoi d'emails est configuré).
+                const envoi = window.MatchingCVCode ? await MatchingCVCode.envoyer() : { ok: false };
+                if (envoi.ok) {
+                    etapeCodeInscription(envoi.message, espace);
+                    return;
+                }
+
+                showAlert('register-alert', data.message || 'Compte créé avec succès ! Redirection...', 'success');
+                setTimeout(() => { window.location.href = espace; }, 1500);
 
             } else {
                 const msg = (data && data.message)
@@ -427,7 +415,10 @@ function initEmailCheck() {
 
         try {
             const res = await fetch(`/api/auth/check-email?email=${encodeURIComponent(email)}`);
+            // Erreur serveur, limite atteinte… : ne rien conclure, le serveur revalidera à l'envoi.
+            if (!res.ok) return;
             const data = await res.json();
+            if (typeof data.disponible !== 'boolean') return;
             if (!data.disponible) {
                 setInputState(input, 'is-invalid');
                 setFieldError('error-reg-email', 'Cette adresse email est déjà associée à un compte.');
@@ -442,5 +433,26 @@ function initEmailCheck() {
     input.addEventListener('input', () => {
         setInputState(input, null);
         setFieldError('error-reg-email', '');
+    });
+}
+
+/* ═══════════════════════════════════════════════════════════
+   INSCRIPTION — VÉRIFICATION DE L'EMAIL PAR CODE
+═══════════════════════════════════════════════════════════ */
+
+function etapeCodeInscription(message, espace) {
+    const carte = document.querySelector('.register-card');
+    if (!carte) { window.location.href = espace; return; }
+    carte.querySelectorAll('.role-switch, #register-form, .divider, .social-login, .login-sub, #register-alert')
+        .forEach(el => { el.hidden = true; el.style.display = 'none'; });
+    const titre = carte.querySelector('h1');
+    if (titre) titre.textContent = 'Vérifiez votre adresse email';
+    const zone = document.createElement('div');
+    zone.className = 'code-step';
+    carte.append(zone);
+    MatchingCVCode.afficher(zone, {
+        message,
+        onVerifie: () => setTimeout(() => { window.location.href = espace; }, 1200),
+        plusTard: { texte: 'Plus tard', action: () => { window.location.href = espace; } }
     });
 }

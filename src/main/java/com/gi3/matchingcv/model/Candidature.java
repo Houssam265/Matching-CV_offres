@@ -40,8 +40,13 @@ public class Candidature {
     @Column(length = 2000)
     private String noteInterne;
 
+    /** Message d'accompagnement du candidat. */
     @Column(length = 2000)
     private String message;
+
+    /** Message du recruteur joint à sa décision (distinct du message du candidat). */
+    @Column(length = 2000)
+    private String messageRecruteur;
 
     @com.fasterxml.jackson.annotation.JsonIgnore
     @ManyToOne(fetch = FetchType.LAZY)

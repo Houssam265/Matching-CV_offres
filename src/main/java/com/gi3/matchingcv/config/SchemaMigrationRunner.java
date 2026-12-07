@@ -52,6 +52,13 @@ public class SchemaMigrationRunner implements ApplicationRunner {
             log.debug("[SchemaMigration] Migration actif : {}", e.getMessage());
         }
 
+        // Les entretiens se fixent désormais via la messagerie : l'ancienne table des rendez-vous est retirée.
+        try {
+            jdbc.execute("DROP TABLE IF EXISTS interview");
+        } catch (Exception e) {
+            log.debug("[SchemaMigration] Suppression table interview : {}", e.getMessage());
+        }
+
         log.info("[SchemaMigration] Migration des colonnes legacy terminée.");
     }
 

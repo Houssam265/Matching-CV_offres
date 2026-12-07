@@ -14,7 +14,7 @@ const S = {
 };
 
 /* ─── UTILITAIRES ─────────────────────────────────────────── */
-const esc = s => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 
 const fmt = iso => {
     if (!iso) return 'En cours';
@@ -56,8 +56,10 @@ async function api(url, opts = {}) {
 
 /* ─── GESTION DU DRAWER ───────────────────────────────────── */
 function openDrawer() {
+    // Le profil est désormais une page à part entière : /mon-compte.html
     const d = document.getElementById('drover');
-    if (d) d.classList.add('open');
+    if (d) { d.classList.add('open'); return; }
+    if (!location.pathname.endsWith('/mon-compte.html')) location.href = '/mon-compte.html';
 }
 
 function closeDrawer() {
@@ -81,123 +83,104 @@ function getCompetenceRelations(compId) {
 function renderDashboardSummary() {
     // 0. Recalculer les compétences depuis projets + expériences
     computeCompetencesFromContext();
+    if (!document.getElementById('sc')) return; // page sans résumé (ex. Mon compte)
 
-    // 1. Stats KPI
+    // 1. Indicateurs
     document.getElementById('sc').textContent = S.competences.length;
     document.getElementById('sp').textContent = S.projets.length;
     document.getElementById('se').textContent = S.experiences.length;
     const elCand = document.getElementById('s-cand');
     if (elCand) elCand.textContent = S.candidaturesCount || 0;
-
     document.getElementById('sum-cnt-c').textContent = S.competences.length;
     document.getElementById('sum-cnt-p').textContent = S.projets.length;
     document.getElementById('sum-cnt-e').textContent = S.experiences.length;
 
-    // 2. Colonne Compétences (agrégées depuis projets + expériences)
-    const cList = document.getElementById('sum-list-c');
+    renderSummarySkills(false);
+    renderSummaryList('sum-list-p', S.projets, false);
+    renderSummaryList('sum-list-e', S.experiences, true);
+}
+
+/* Compétences : étiquettes compactes regroupées par catégorie (les plus utilisées d'abord). */
+const SUMMARY_SKILL_LIMIT = 14;
+function renderSummarySkills(all) {
+    const box = document.getElementById('sum-list-c');
+    if (!box) return;
     if (!S.competences.length) {
-        cList.innerHTML = '<span class="r-chip-empty" style="padding:.5rem 0;">Aucune compétence liée pour le moment. Ajoutez un projet ou une expérience et liez-y des compétences.</span>';
-    } else {
-        cList.innerHTML = S.competences.map(c => {
-            const rel = getCompetenceRelations(c.id);
-            let relDesc = '';
-            if (rel.total > 0) {
-                const parts = [];
-                if (rel.projs.length) parts.push(rel.projs.length + ' projet' + (rel.projs.length > 1 ? 's' : ''));
-                if (rel.exps.length) parts.push(rel.exps.length + ' exp.' + (rel.exps.length > 1 ? 's' : ''));
-                relDesc = '<span style="color:var(--teal);font-weight:600;"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="vertical-align:-1px;margin-right:2px;"><polyline points="20 6 9 17 4 12"/></svg>Mobilisée dans : ' + parts.join(' &amp; ') + '</span>';
-            } else {
-                relDesc = '<span style="color:#94b8a6;font-style:italic;">Compétence autonome (non liée à un projet)</span>';
-            }
-
-            return `
-            <div class="skill-item-row">
-                <div class="skill-item-header">
-                    <span class="skill-name">
-                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--teal);"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
-                        ${esc(c.nom)}
-                    </span>
-                    <span class="skill-badge-status ${c.statut === 'VALIDEE' ? 'val' : 'att'}">${c.statut === 'VALIDEE' ? 'Validée' : 'En attente'}</span>
-                </div>
-                ${c.categorie ? `<div style="font-size:.72rem;color:var(--text-light);">${esc(c.categorie)}</div>` : ''}
-                <div class="skill-usage-line">${relDesc}</div>
-            </div>`;
-        }).join('');
+        box.innerHTML = '<p class="ps-empty">Aucune compétence liée pour l’instant. Ajoutez un projet ou une expérience dans <a href="/mon-compte.html">Mon compte</a> et associez-y vos compétences.</p>';
+        return;
     }
+    const items = S.competences.map(c => ({ c, rel: getCompetenceRelations(c.id) }))
+        .sort((a, b) => b.rel.total - a.rel.total || a.c.nom.localeCompare(b.c.nom, 'fr'));
+    const shown = all ? items : items.slice(0, SUMMARY_SKILL_LIMIT);
+    const groups = new Map();
+    shown.forEach(it => {
+        const cat = (it.c.categorie || '').trim() || 'Autres';
+        if (!groups.has(cat)) groups.set(cat, []);
+        groups.get(cat).push(it);
+    });
+    const ordered = [...groups.entries()].sort((a, b) => (a[0] === 'Autres') - (b[0] === 'Autres') || b[1].length - a[1].length);
+    const chip = ({ c, rel }) => {
+        const where = [
+            rel.projs.length ? 'Projets : ' + rel.projs.map(p => p.titre).join(', ') : '',
+            rel.exps.length ? 'Expériences : ' + rel.exps.map(e => e.poste).join(', ') : ''
+        ].filter(Boolean).join(' · ') || 'Non liée à un projet ou une expérience';
+        const pending = c.statut && c.statut !== 'VALIDEE';
+        return `<li class="ps-chip${pending ? ' is-pending' : ''}" title="${esc(where)}"><i class="ps-dot${pending ? ' ps-dot-pending' : ''}" aria-hidden="true"></i>${esc(c.nom)}${rel.total > 1 ? `<b aria-label="utilisée ${rel.total} fois">${rel.total}</b>` : ''}</li>`;
+    };
+    let html = ordered.map(([cat, list]) => `
+        <div class="ps-group">
+            <span class="ps-group-name">${esc(cat)}</span>
+            <ul class="ps-chips">${list.map(chip).join('')}</ul>
+        </div>`).join('');
+    const hidden = items.length - shown.length;
+    if (hidden > 0) html += `<button type="button" class="ps-more" data-skills-more>Voir les ${hidden} autres compétences</button>`;
+    else if (all && items.length > SUMMARY_SKILL_LIMIT) html += '<button type="button" class="ps-more" data-skills-less>Réduire</button>';
+    box.innerHTML = html;
+    box.querySelector('[data-skills-more]')?.addEventListener('click', () => renderSummarySkills(true));
+    box.querySelector('[data-skills-less]')?.addEventListener('click', () => renderSummarySkills(false));
+}
 
-    // 3. Colonne Projets réalisés
-    const pList = document.getElementById('sum-list-p');
-    if (!S.projets.length) {
-        pList.innerHTML = '<span class="r-chip-empty" style="padding:.5rem 0;">Aucun projet renseigné. Cliquez sur "Gérer" pour ajouter vos réalisations.</span>';
-    } else {
-        pList.innerHTML = S.projets.map(p => {
-            const hasComps = p.competences && p.competences.length;
-            const chipsHtml = hasComps
-                ? p.competences.map(c => `
-                    <span class="r-chip" title="${esc(c.categorie || '')}">
-                        <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
-                        ${esc(c.nom)}
-                    </span>
-                `).join('')
-                : '<span class="r-chip-empty">Aucune compétence liée à ce projet</span>';
-
-            return `
-            <div class="sum-card-item">
-                <div class="sci-t">${esc(p.titre)}</div>
-                ${p.description ? `<div class="sci-desc">${esc(p.description)}</div>` : ''}
-                <div class="relation-box">
-                    <div class="relation-label">
-                        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
-                        Compétences mobilisées :
-                    </div>
-                    <div class="relation-chips">${chipsHtml}</div>
-                </div>
-            </div>`;
-        }).join('');
+/* Projets / expériences : liste sobre, 3 éléments visibles, compétences limitées à 4 (+N). */
+const SUMMARY_ITEM_LIMIT = 3;
+function renderSummaryList(id, list, isExperience, all = false) {
+    const ul = document.getElementById(id);
+    if (!ul) return;
+    if (!list.length) {
+        ul.innerHTML = `<li class="ps-empty">${isExperience ? 'Aucune expérience pour l’instant : stage, alternance, job étudiant…' : 'Aucun projet pour l’instant : projet académique, personnel, hackathon…'} <a href="/mon-compte.html">Ajouter</a></li>`;
+        return;
     }
-
-    // 4. Colonne Expériences professionnelles
-    const eList = document.getElementById('sum-list-e');
-    if (!S.experiences.length) {
-        eList.innerHTML = '<span class="r-chip-empty" style="padding:.5rem 0;">Aucune expérience renseignée. Cliquez sur "Gérer" pour ajouter vos stages/emplois.</span>';
-    } else {
-        eList.innerHTML = S.experiences.map(exp => {
-            const hasComps = exp.competences && exp.competences.length;
-            const chipsHtml = hasComps
-                ? exp.competences.map(c => `
-                    <span class="r-chip" title="${esc(c.categorie || '')}">
-                        <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
-                        ${esc(c.nom)}
-                    </span>
-                `).join('')
-                : '<span class="r-chip-empty">Aucune compétence liée à cette expérience</span>';
-
-            let dDeb = exp.dateDebut;
-            let dFin = exp.dateFin;
-            if (dDeb && dFin && dFin < dDeb) {
-                const tmp = dDeb; dDeb = dFin; dFin = tmp;
-            }
-            const dateStr = dFin ? `${fmt(dDeb)} &rarr; ${fmt(dFin)}` : `Depuis ${fmt(dDeb)} <span class="badge-ec">En cours</span>`;
-
-            return `
-            <div class="sum-card-item">
-                <div class="sci-t">
-                    <span>${esc(exp.poste)}</span>
-                    ${!exp.dateFin ? '<span class="badge-ec">En cours</span>' : ''}
-                </div>
-                <div class="sci-meta">
-                    <strong>${esc(exp.entreprise)}</strong> &bull; ${dateStr}
-                </div>
-                <div class="relation-box">
-                    <div class="relation-label">
-                        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
-                        Compétences appliquées :
-                    </div>
-                    <div class="relation-chips">${chipsHtml}</div>
-                </div>
-            </div>`;
-        }).join('');
-    }
+    const sorted = isExperience
+        ? [...list].sort((a, b) => (!a.dateFin) - (!b.dateFin) ? (!b.dateFin) - (!a.dateFin) : String(b.dateDebut || '').localeCompare(String(a.dateDebut || '')))
+        : list;
+    const shown = all ? sorted : sorted.slice(0, SUMMARY_ITEM_LIMIT);
+    const tags = comps => {
+        if (!comps || !comps.length) return '<span class="ps-note">Aucune compétence liée</span>';
+        const first = comps.slice(0, 4).map(c => `<span class="ps-tag">${esc(c.nom)}</span>`).join('');
+        return first + (comps.length > 4 ? `<span class="ps-tag ps-tag-more" title="${esc(comps.slice(4).map(c => c.nom).join(', '))}">+${comps.length - 4}</span>` : '');
+    };
+    let html = shown.map(x => {
+        if (isExperience) {
+            let deb = x.dateDebut, fin = x.dateFin;
+            if (deb && fin && fin < deb) [deb, fin] = [fin, deb];
+            const period = fin ? `${fmt(deb)} – ${fmt(fin)}` : `Depuis ${fmt(deb)}`;
+            return `<li class="ps-item">
+                <div class="ps-item-top"><strong>${esc(x.poste)}</strong>${!x.dateFin ? '<span class="ps-live">En cours</span>' : ''}</div>
+                <p class="ps-meta">${esc(x.entreprise)} · ${period}</p>
+                <div class="ps-tags">${tags(x.competences)}</div>
+            </li>`;
+        }
+        return `<li class="ps-item">
+            <div class="ps-item-top"><strong>${esc(x.titre)}</strong></div>
+            ${x.description ? `<p class="ps-desc">${esc(x.description)}</p>` : ''}
+            <div class="ps-tags">${tags(x.competences)}</div>
+        </li>`;
+    }).join('');
+    const hidden = sorted.length - shown.length;
+    if (hidden > 0) html += `<li class="ps-more-row"><button type="button" class="ps-more" data-more>Voir tout (${sorted.length})</button></li>`;
+    else if (all && sorted.length > SUMMARY_ITEM_LIMIT) html += '<li class="ps-more-row"><button type="button" class="ps-more" data-less>Réduire</button></li>';
+    ul.innerHTML = html;
+    ul.querySelector('[data-more]')?.addEventListener('click', () => renderSummaryList(id, list, isExperience, true));
+    ul.querySelector('[data-less]')?.addEventListener('click', () => renderSummaryList(id, list, isExperience, false));
 }
 
 /* ─── CALCUL DES COMPÉTENCES DEPUIS PROJETS + EXPÉRIENCES ─── */
@@ -216,6 +199,7 @@ function computeCompetencesFromContext() {
 function renderDrawer() {
     // 1. Compétences (agrégées automatiquement)
     computeCompetencesFromContext();
+    if (!document.getElementById('cnt-c')) return; // sections du profil absentes (tableau de bord)
     document.getElementById('cnt-c').textContent = S.competences.length;
     const dc = document.getElementById('dr-c');
     if (!S.competences.length) {
@@ -240,7 +224,7 @@ function renderDrawer() {
                 ? p.competences.map(c => `
                     <span class="dic">
                         ${esc(c.nom)}
-                        <button class="dicd" onclick="unlinkProjComp(${p.id}, ${c.id})" title="Dissocier">&times;</button>
+                        <button type="button" class="dicd" data-profil-action="unlink-proj" data-pid="${p.id}" data-cid="${c.id}" title="Dissocier" aria-label="Dissocier ${esc(c.nom)}">&times;</button>
                     </span>
                 `).join('')
                 : '<span class="din">Aucune compétence liée à ce projet</span>';
@@ -254,17 +238,17 @@ function renderDrawer() {
                 
                 <!-- Bloc pour associer une compétence directement à ce projet existant -->
                 <div class="di-link-box">
-                    <button class="btn-inline-link" onclick="toggleInlineLink('plink-${p.id}')">
+                    <button type="button" class="btn-inline-link" data-profil-action="toggle-link" data-target="plink-${p.id}">
                         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-                        + Lier une compétence à ce projet
+                        Lier une compétence à ce projet
                     </button>
                     <div class="di-ac" id="plink-${p.id}" style="display:none;margin-top:.45rem;">
-                        <input type="text" class="di-ai" placeholder="Rechercher ou proposer une compétence..." autocomplete="off" oninput="onInlineProjInput(${p.id}, this)" />
+                        <input type="text" class="di-ai" placeholder="Rechercher ou proposer une compétence…" autocomplete="off" data-profil-input="proj" data-pid="${p.id}" aria-label="Compétence à lier à ce projet" />
                         <div class="di-ad" id="pdrop-${p.id}"></div>
                     </div>
                 </div>
 
-                <button class="dide" onclick="delP(${p.id})" title="Supprimer ce projet">
+                <button type="button" class="dide" data-profil-action="del-proj" data-pid="${p.id}" title="Supprimer ce projet" aria-label="Supprimer ce projet">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4h6v2"/></svg>
                 </button>
             </div>`;
@@ -283,7 +267,7 @@ function renderDrawer() {
                 ? exp.competences.map(c => `
                     <span class="dic">
                         ${esc(c.nom)}
-                        <button class="dicd" onclick="unlinkExpComp(${exp.id}, ${c.id})" title="Dissocier">&times;</button>
+                        <button type="button" class="dicd" data-profil-action="unlink-exp" data-eid="${exp.id}" data-cid="${c.id}" title="Dissocier" aria-label="Dissocier ${esc(c.nom)}">&times;</button>
                     </span>
                 `).join('')
                 : '<span class="din">Aucune compétence liée à cette expérience</span>';
@@ -304,17 +288,17 @@ function renderDrawer() {
 
                 <!-- Bloc pour associer une compétence directement à cette expérience existante -->
                 <div class="di-link-box">
-                    <button class="btn-inline-link" onclick="toggleInlineLink('elink-${exp.id}')">
+                    <button type="button" class="btn-inline-link" data-profil-action="toggle-link" data-target="elink-${exp.id}">
                         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-                        + Lier une compétence à cette expérience
+                        Lier une compétence à cette expérience
                     </button>
                     <div class="di-ac" id="elink-${exp.id}" style="display:none;margin-top:.45rem;">
-                        <input type="text" class="di-ai" placeholder="Rechercher ou proposer une compétence..." autocomplete="off" oninput="onInlineExpInput(${exp.id}, this)" />
+                        <input type="text" class="di-ai" placeholder="Rechercher ou proposer une compétence…" autocomplete="off" data-profil-input="exp" data-eid="${exp.id}" aria-label="Compétence à lier à cette expérience" />
                         <div class="di-ad" id="edrop-${exp.id}"></div>
                     </div>
                 </div>
 
-                <button class="dide" onclick="delE(${exp.id})" title="Supprimer cette expérience">
+                <button type="button" class="dide" data-profil-action="del-exp" data-eid="${exp.id}" title="Supprimer cette expérience" aria-label="Supprimer cette expérience">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4h6v2"/></svg>
                 </button>
             </div>`;
@@ -325,15 +309,40 @@ function renderDrawer() {
 /* ─── CHIPS FORMULAIRE PROJET / EXPÉRIENCE ────────────────── */
 function renderFpChips() {
     document.getElementById('fp-chips').innerHTML = S.fpChips.map((c, i) => `
-        <span class="schip">${esc(c.nom)}<button onclick="S.fpChips.splice(${i},1);renderFpChips()">&times;</button></span>
+        <span class="schip">${esc(c.nom)}<button type="button" data-profil-action="chip-fp" data-index="${i}" aria-label="Retirer ${esc(c.nom)}">&times;</button></span>
     `).join('');
 }
 
 function renderFeChips() {
     document.getElementById('fe-chips').innerHTML = S.feChips.map((c, i) => `
-        <span class="schip">${esc(c.nom)}<button onclick="S.feChips.splice(${i},1);renderFeChips()">&times;</button></span>
+        <span class="schip">${esc(c.nom)}<button type="button" data-profil-action="chip-fe" data-index="${i}" aria-label="Retirer ${esc(c.nom)}">&times;</button></span>
     `).join('');
 }
+
+/* ─── ACTIONS DES LISTES (délégation, sans gestionnaire intégré au HTML) ── */
+document.addEventListener('click', e => {
+    const t = e.target.closest('[data-profil-action]');
+    if (!t) return;
+    const pid = Number(t.dataset.pid), eid = Number(t.dataset.eid), cid = Number(t.dataset.cid);
+    const lien = () => (t.dataset.new !== undefined ? { nouvelleCompetence: t.dataset.new } : { competenceId: cid });
+    switch (t.dataset.profilAction) {
+        case 'unlink-proj': unlinkProjComp(pid, cid); break;
+        case 'unlink-exp': unlinkExpComp(eid, cid); break;
+        case 'toggle-link': toggleInlineLink(t.dataset.target); break;
+        case 'del-proj': delP(pid); break;
+        case 'del-exp': delE(eid); break;
+        case 'chip-fp': S.fpChips.splice(Number(t.dataset.index), 1); renderFpChips(); break;
+        case 'chip-fe': S.feChips.splice(Number(t.dataset.index), 1); renderFeChips(); break;
+        case 'link-proj': linkCompToProj(pid, lien()); break;
+        case 'link-exp': linkCompToExp(eid, lien()); break;
+    }
+});
+document.addEventListener('input', e => {
+    const input = e.target.closest('input[data-profil-input]');
+    if (!input) return;
+    if (input.dataset.profilInput === 'proj') onInlineProjInput(Number(input.dataset.pid), input);
+    else onInlineExpInput(Number(input.dataset.eid), input);
+});
 
 /* ─── TOGGLE INLINE LINK INPUTS ───────────────────────────── */
 window.toggleInlineLink = function(id) {
@@ -362,7 +371,7 @@ window.onInlineProjInput = function(projId, inputEl) {
     const matches = S.allComps.filter(c => c.nom.toLowerCase().includes(q) && !existingCompIds.has(c.id)).slice(0, 7);
 
     let html = matches.map(c => `
-        <div class="aitem" onclick="linkCompToProj(${projId}, {competenceId:${c.id}})">
+        <div class="aitem" role="option" tabindex="-1" data-profil-action="link-proj" data-pid="${projId}" data-cid="${c.id}">
             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
             <strong>${esc(c.nom)}</strong>
             ${c.categorie ? `<span style="margin-left:auto;font-size:.7rem;color:var(--text-light);">${esc(c.categorie)}</span>` : ''}
@@ -373,7 +382,7 @@ window.onInlineProjInput = function(projId, inputEl) {
     const exact = S.allComps.find(c => c.nom.toLowerCase() === raw.toLowerCase());
     if (!exact && raw) {
         html += `
-        <div class="aitem prop" onclick="linkCompToProj(${projId}, {nouvelleCompetence:'${esc(raw)}'})">
+        <div class="aitem prop" role="option" tabindex="-1" data-profil-action="link-proj" data-pid="${projId}" data-new="${esc(raw)}">
             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
             + Proposer et lier &laquo;&nbsp;${esc(raw)}&nbsp;&raquo;
         </div>`;
@@ -433,7 +442,7 @@ window.onInlineExpInput = function(expId, inputEl) {
     const matches = S.allComps.filter(c => c.nom.toLowerCase().includes(q) && !existingCompIds.has(c.id)).slice(0, 7);
 
     let html = matches.map(c => `
-        <div class="aitem" onclick="linkCompToExp(${expId}, {competenceId:${c.id}})">
+        <div class="aitem" role="option" tabindex="-1" data-profil-action="link-exp" data-eid="${expId}" data-cid="${c.id}">
             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
             <strong>${esc(c.nom)}</strong>
             ${c.categorie ? `<span style="margin-left:auto;font-size:.7rem;color:var(--text-light);">${esc(c.categorie)}</span>` : ''}
@@ -444,7 +453,7 @@ window.onInlineExpInput = function(expId, inputEl) {
     const exact = S.allComps.find(c => c.nom.toLowerCase() === raw.toLowerCase());
     if (!exact && raw) {
         html += `
-        <div class="aitem prop" onclick="linkCompToExp(${expId}, {nouvelleCompetence:'${esc(raw)}'})">
+        <div class="aitem prop" role="option" tabindex="-1" data-profil-action="link-exp" data-eid="${expId}" data-new="${esc(raw)}">
             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
             + Proposer et lier &laquo;&nbsp;${esc(raw)}&nbsp;&raquo;
         </div>`;
@@ -585,7 +594,7 @@ async function loadAllData(id) {
         const init = ((prenom.charAt(0) || '') + (nom.charAt(0) || '')).toUpperCase() || '?';
 
         // Hero & Navbar & Sidebar
-        document.getElementById('user-prenom').textContent = prenom || 'Utilisateur';
+        { const el = document.getElementById('user-prenom'); if (el) el.textContent = prenom || 'Utilisateur'; }
         const navU = document.getElementById('nav-user-name');
         if (navU) navU.textContent = prenom + ' ' + nom;
         if (window.MatchingCVSidebar) {
@@ -593,9 +602,9 @@ async function loadAllData(id) {
         }
 
         // Profil Card
-        document.getElementById('pc-av').textContent = init;
-        document.getElementById('pc-nm').textContent = prenom + ' ' + nom;
-        document.getElementById('pc-em').textContent = e.email || '';
+        { const el = document.getElementById('pc-av'); if (el) el.textContent = init; }
+        { const el = document.getElementById('pc-nm'); if (el) el.textContent = prenom + ' ' + nom; }
+        { const el = document.getElementById('pc-em'); if (el) el.textContent = e.email || ''; }
         const roleLabel = e.role === 'ETUDIANT' ? 'Utilisateur' : (e.role || 'Utilisateur');
         
         let tagsHtml = `<span class="pct"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="vertical-align:-1px;margin-right:2px;"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/></svg>${esc(roleLabel)}</span>`;
@@ -606,20 +615,20 @@ async function loadAllData(id) {
             tagsHtml += `<span class="pct"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="vertical-align:-1px;margin-right:2px;"><path d="M3 21h18M3 10h18M5 6l7-3 7 3M4 10v11M20 10v11M8 14v3M12 14v3M16 14v3"/></svg>${esc(e.etablissement)}</span>`;
         }
         tagsHtml += `<span class="pct" style="color:var(--green);border-color:rgba(22,163,74,.25);background:var(--green-pale);">Compte Actif</span>`;
-        document.getElementById('pc-tags').innerHTML = tagsHtml;
+        { const el = document.getElementById('pc-tags'); if (el) el.innerHTML = tagsHtml; }
 
         // Drawer Header & Inputs
-        document.getElementById('dr-av').textContent = init;
-        document.getElementById('dr-nm').textContent = prenom + ' ' + nom;
-        document.getElementById('dr-em').textContent = e.email || '';
+        { const el = document.getElementById('dr-av'); if (el) el.textContent = init; }
+        { const el = document.getElementById('dr-nm'); if (el) el.textContent = prenom + ' ' + nom; }
+        { const el = document.getElementById('dr-em'); if (el) el.textContent = e.email || ''; }
         if (document.getElementById('dr-prenom')) document.getElementById('dr-prenom').value = prenom;
         if (document.getElementById('dr-nom')) document.getElementById('dr-nom').value = nom;
         if (document.getElementById('dr-filiere')) document.getElementById('dr-filiere').value = e.filiere || '';
         if (document.getElementById('dr-etablissement')) document.getElementById('dr-etablissement').value = e.etablissement || '';
         document.getElementById('profile-retry')?.remove();
     } catch (_) {
-        document.getElementById('pc-nm').textContent = 'Votre profil est momentanément indisponible';
-        document.getElementById('pc-em').textContent = 'Réessayez dans quelques instants pour retrouver vos informations.';
+        { const el = document.getElementById('pc-nm'); if (el) el.textContent = 'Votre profil est momentanément indisponible'; }
+        { const el = document.getElementById('pc-em'); if (el) el.textContent = 'Réessayez dans quelques instants pour retrouver vos informations.'; }
         if (!document.getElementById('profile-retry')) {
             const retry = document.createElement('button');
             retry.id = 'profile-retry';
@@ -630,7 +639,7 @@ async function loadAllData(id) {
                 retry.disabled = true;
                 try { await loadAllData(id); } finally { retry.disabled = false; }
             });
-            document.getElementById('pc-tags').append(retry);
+            (document.getElementById('pc-tags') || document.getElementById('al-info'))?.append(retry);
         }
     }
 
@@ -661,15 +670,6 @@ async function loadAllData(id) {
     renderDashboardSummary();
     renderDrawer();
 
-    // ── CHARGEMENT DU MODULE COACH CV ──
-    if (window.CoachCV) {
-        window.CoachCV.loadOverview(id).then(resume => {
-            const container = document.getElementById('coach-cv-container');
-            if (container && resume) {
-                window.CoachCV.renderDashboardCard(container, resume);
-            }
-        });
-    }
 }
 
 /* ─── INITIALISATION AU CHARGEMENT DE LA PAGE ─────────────── */
