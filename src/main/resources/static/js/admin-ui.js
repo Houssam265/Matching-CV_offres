@@ -1,4 +1,6 @@
 'use strict';
+// Anciennes notifications de signalement : elles pointaient vers la page Modération.
+if(location.pathname==='/admin-moderation.html'&&location.hash==='#signalements')location.replace('/admin-signalements.html');
 window.adminEscapeHtml = value => String(value).replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
 window.adminReadJson=async response=>{const body=await response.json();if(!response.ok)throw new Error(body?.message||'Opération indisponible. Réessayez.');return body;};
 document.addEventListener('DOMContentLoaded',()=>{

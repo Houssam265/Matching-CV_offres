@@ -14,5 +14,7 @@ public enum TypeNotification {
     NOUVEAU_MESSAGE,
     CANDIDATURE_RETIREE,
     OFFRE_CLOTUREE,
-    SIGNALEMENT
+    SIGNALEMENT,
+    /** Message envoyé par l'administration à un public choisi. */
+    ANNONCE
 }

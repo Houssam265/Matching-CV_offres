@@ -1,0 +1,72 @@
+/* Tableau de bord administrateur : graphiques des statistiques. */
+.admin-portal {
+    --dash-surface: #ffffff;
+    --dash-border: #dce7df;
+    --dash-text: #1d3326;
+    --dash-muted: #5c7064;
+    --dash-grid: #e7eee9;
+    --series-1: #2e8b5d;  /* vert : candidats, actives, demandées */
+    --series-2: #257de0;  /* bleu : recruteurs, clôturées, profils */
+    --series-3: #f47230;  /* orange : administrateurs */
+}
+
+.dash-section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+.dash-updated { margin: 0 0 .9rem; font-size: .8rem; color: var(--dash-muted); }
+.dash-updated:empty { display: none; }
+
+.dash-charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr)); gap: 1.1rem; margin-bottom: 2.25rem; }
+.dash-chart { background: var(--dash-surface); border: 1px solid var(--dash-border); border-radius: 14px; padding: 1.15rem 1.25rem 1.25rem; min-width: 0; box-shadow: 0 1px 6px rgba(20, 64, 42, .04); }
+.dash-chart-wide { grid-column: 1 / -1; }
+.dash-chart-head h3 { margin: 0; font-size: .98rem; font-weight: 700; color: #184b32; }
+.dash-chart-head p { margin: .2rem 0 .9rem; font-size: .8rem; color: var(--dash-muted); }
+.dash-chart-body { position: relative; min-width: 0; }
+.dash-empty { margin: 1.5rem 0; text-align: center; color: var(--dash-muted); font-size: .88rem; }
+
+/* SVG */
+.dash-svg { display: block; width: 100%; height: auto; overflow: visible; }
+.dash-svg text { font-family: inherit; fill: var(--dash-muted); font-size: 11px; }
+.dash-svg .dash-value { fill: var(--dash-text); font-weight: 600; }
+.dash-svg .dash-gridline { stroke: var(--dash-grid); stroke-width: 1; }
+.dash-svg .dash-axis { stroke: #c9d6cd; stroke-width: 1; }
+.dash-svg [data-tip] { cursor: default; }
+.dash-svg .dash-hit { fill: transparent; }
+.dash-svg .dash-hit:hover + .dash-mark, .dash-svg .dash-mark.is-hover { opacity: .82; }
+
+/* Légende */
+.dash-legend { display: flex; flex-wrap: wrap; gap: .4rem 1.1rem; margin: 0 0 .75rem; padding: 0; list-style: none; font-size: .8rem; color: var(--dash-text); }
+.dash-legend li { display: inline-flex; align-items: center; gap: .4rem; }
+.dash-swatch { width: 10px; height: 10px; border-radius: 3px; flex-shrink: 0; }
+
+/* Barres horizontales en HTML (libellés longs, lisibles sur mobile) */
+.dash-rows { display: grid; gap: .55rem; margin: 0; padding: 0; list-style: none; }
+.dash-row { display: grid; grid-template-columns: minmax(90px, 34%) 1fr auto; align-items: center; gap: .7rem; font-size: .84rem; }
+.dash-row-label { color: var(--dash-text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dash-row-track { display: flex; gap: 2px; height: 12px; border-radius: 4px; background: var(--dash-grid); overflow: hidden; }
+.dash-row-track.is-pair { flex-direction: column; height: auto; gap: 3px; background: none; }
+.dash-row-track.is-pair .dash-row-bar { height: 8px; }
+.dash-row-bar { height: 100%; min-width: 0; border-radius: 0 4px 4px 0; }
+.dash-row-pairtrack { display: block; height: 8px; border-radius: 4px; background: var(--dash-grid); overflow: hidden; }
+.dash-row-value { color: var(--dash-text); font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; min-width: 2.5rem; }
+.dash-row-value small { color: var(--dash-muted); font-weight: 400; }
+
+/* Anneau */
+.dash-donut { display: flex; align-items: center; gap: 1.25rem; flex-wrap: wrap; }
+.dash-donut svg { width: 150px; height: 150px; flex-shrink: 0; }
+.dash-donut .dash-legend { flex-direction: column; gap: .55rem; margin: 0; }
+.dash-donut .dash-legend strong { font-variant-numeric: tabular-nums; }
+.dash-donut-total { font-size: 22px; font-weight: 800; fill: #184b32 !important; }
+
+/* Infobulle */
+.dash-tooltip { position: fixed; z-index: 300; pointer-events: none; background: #173b28; color: #fff; font-size: .8rem; line-height: 1.35; padding: .45rem .65rem; border-radius: 8px; box-shadow: 0 6px 18px rgba(0, 0, 0, .18); max-width: 260px; }
+.dash-tooltip strong { display: block; font-weight: 700; }
+
+@media (max-width: 560px) {
+    .dash-row { grid-template-columns: 1fr auto; }
+    .dash-row-label { grid-column: 1 / -1; }
+    .dash-donut { justify-content: center; }
+}
+
+/* Indicateur combiné « À traiter » */
+.kpi-note { font-size: .78rem; color: var(--dash-muted); }
+.kpi-note a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+.kpi-note a:hover { color: #184b32; }

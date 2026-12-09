@@ -73,6 +73,8 @@
         .btn-action:hover { opacity: .88; }
         .btn-action:disabled { opacity: .4; cursor: not-allowed; }
         .btn-red    { background: rgba(239,68,68,.15);  color: var(--admin-red);   border: 1px solid rgba(239,68,68,.3); }
+        .btn-amber  { background: rgba(245,158,11,.15); color: #b45309; border: 1px solid rgba(245,158,11,.35); }
+        .table-actions { display: flex; gap: .4rem; flex-wrap: wrap; }
         .btn-sm { padding: .3rem .7rem; font-size: .78rem; border-radius: 6px; }
 
         .empty-state { text-align: center; padding: 4rem 2rem; color: var(--admin-muted); }
@@ -193,11 +195,11 @@
                     </a>
                 </li>
                 <li class="sidebar-item">
-                    <a href="/admin-stats.html" class="sidebar-link" title="Statistiques">
+                    <a href="/admin-annonces.html" class="sidebar-link" title="Annonces">
                         <span class="sidebar-link-icon">
-                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11v2a1 1 0 0 0 1 1h2l5 4V6L6 10H4a1 1 0 0 0-1 1z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg>
                         </span>
-                        <span class="sidebar-link-label">Statistiques</span>
+                        <span class="sidebar-link-label">Annonces</span>
                     </a>
                 </li>
                 <li class="sidebar-item">
@@ -261,7 +263,7 @@
 <main class="admin-page">
     <header style="margin-bottom:2rem;">
         <h1 class="admin-page-title">Gestion des offres</h1>
-        <p class="admin-page-subtitle">Consultez toutes les offres et clôturez-en si nécessaire.</p>
+        <p class="admin-page-subtitle">Consultez toutes les offres, clôturez-les ou supprimez-les si nécessaire.</p>
     </header>
 
     <!-- Toolbar -->
@@ -311,6 +313,22 @@
         <div class="modal-actions">
             <button class="btn-action btn-red" id="btn-cloturer-confirm">Confirmer la clôture</button>
             <button class="btn-action" style="background:var(--admin-surface);color:var(--admin-text);border:1px solid var(--admin-border);" id="btn-cloturer-cancel">Annuler</button>
+        </div>
+    </div>
+</div>
+
+<!-- ── Modal supprimer ── -->
+<div class="modal-overlay" id="modal-supprimer" role="dialog" aria-modal="true" aria-labelledby="modal-supprimer-title">
+    <div class="modal-box">
+        <h2 class="modal-title" id="modal-supprimer-title">Supprimer l'offre définitivement</h2>
+        <p id="modal-supprimer-desc" style="font-size:.875rem;color:var(--admin-muted);margin:0 0 .5rem;"></p>
+        <p id="modal-supprimer-impact" style="font-size:.875rem;color:var(--admin-red);margin:0 0 1.25rem;font-weight:600;"></p>
+        <label class="modal-label" for="supprimer-motif">Motif communiqué au recruteur (optionnel)</label>
+        <textarea class="modal-textarea" id="supprimer-motif" maxlength="500" placeholder="Ex. : offre frauduleuse, contenu non conforme…"></textarea>
+        <p id="supprimer-error" style="color:var(--admin-red);font-size:.85rem;display:none;margin-top:.5rem"></p>
+        <div class="modal-actions">
+            <button class="btn-action btn-red" id="btn-supprimer-confirm">Supprimer définitivement</button>
+            <button class="btn-action" style="background:var(--admin-surface);color:var(--admin-text);border:1px solid var(--admin-border);" id="btn-supprimer-cancel">Annuler</button>
         </div>
     </div>
 </div>

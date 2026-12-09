@@ -19,8 +19,13 @@
     }
 
     // Lien direct depuis un signalement : ?q=Nom pré-remplit la recherche.
-    const initialQuery = new URLSearchParams(location.search).get('q');
+    const params0 = new URLSearchParams(location.search);
+    const initialQuery = params0.get('q');
     if (initialQuery) document.getElementById('search-input').value = initialQuery;
+    // Lien depuis le tableau de bord : ?role=ETUDIANT ou ?role=RECRUTEUR.
+    const initialRole = params0.get('role');
+    if (initialRole && document.querySelector(`#filter-role option[value="${CSS.escape(initialRole)}"]`))
+        document.getElementById('filter-role').value = initialRole;
 
     // ── Load users ──
     function loadUsers() {
@@ -55,6 +60,7 @@
                 const id = Number(btn.dataset.id);
                 if (btn.dataset.action === 'detail') window.openDetail(id);
                 else if (btn.dataset.action === 'statut') window.toggleStatut(id, btn.dataset.actif === 'true');
+                else if (btn.dataset.action === 'supprimer') supprimerUtilisateur(id, btn.dataset.nom);
             });
         }
         document.getElementById('users-count').textContent = `${users.length} utilisateur(s)`;
@@ -84,6 +90,8 @@
                         <button type="button" class="btn-action btn-indigo btn-sm" data-action="detail" data-id="${u.id}">Fiche</button>
                         ${moi ? '<span class="chip" title="Vous ne pouvez pas suspendre votre propre compte">Vous</span>'
                               : `<button type="button" class="btn-action ${toggleClass} btn-sm" data-action="statut" data-id="${u.id}" data-actif="${!u.actif}">${toggleLabel}</button>`}
+                        ${moi || u.role === 'ADMIN' ? ''
+                              : `<button type="button" class="btn-action btn-danger-solid btn-sm" data-action="supprimer" data-id="${u.id}" data-nom="${escHtml(`${u.prenom || ''} ${u.nom || ''}`.trim() || u.email || '')}" title="Supprimer définitivement ce compte">Supprimer</button>`}
                     </div>
                 </td>
             </tr>`;
@@ -107,6 +115,24 @@
             loadUsers();
         }).catch(e => { showToast(e.message, true); });
     };
+
+    // ── Suppression définitive ──
+    function supprimerUtilisateur(id, nom) {
+        const saisie = prompt(`Supprimer définitivement le compte de ${nom} ?\n\n`
+            + 'Ses données personnelles et documents seront effacés, ses coordonnées anonymisées et ses sessions fermées. '
+            + 'Ses candidatures en cours seront retirées (ou ses offres actives clôturées).\n\n'
+            + 'Tapez SUPPRIMER pour confirmer.');
+        if (saisie === null) return;
+        if (saisie.trim().toUpperCase() !== 'SUPPRIMER') { showToast('Suppression annulée : confirmation incorrecte.', true); return; }
+        fetch(`${MVN_API}/utilisateurs/${id}`, { method: 'DELETE' })
+            .then(async r => {
+                const d = await r.json().catch(() => null);
+                if (!r.ok) throw new Error(d?.message || 'Suppression impossible.');
+                showToast(d?.message || 'Compte supprimé.');
+                loadUsers();
+            })
+            .catch(e => showToast(e.message, true));
+    }
 
     // ── Fiche détaillée ──
     window.openDetail = function(id) {

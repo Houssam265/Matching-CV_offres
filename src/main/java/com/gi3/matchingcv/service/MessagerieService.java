@@ -215,7 +215,7 @@ public class MessagerieService {
                 if (!admin.isActive()) continue;
                 notificationService.notifier(admin.getId(), TypeNotification.SIGNALEMENT, "Conversation signalée",
                         "Motif : " + libelleMotif(m) + " — offre « " + c.getOffre().getTitre() + " ».",
-                        "/admin-moderation.html#signalements", c.getOffre().getId(), c.getId(), null, null, userId);
+                        "/admin-signalements.html", c.getOffre().getId(), c.getId(), null, null, userId);
             }
         }
         return Map.of("message", "Merci, votre signalement a été transmis à l'équipe de modération.");

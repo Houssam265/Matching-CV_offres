@@ -92,7 +92,7 @@
         .admin-topbar-right { display: flex; align-items: center; gap: .75rem; }
         .admin-nav-user { font-size: .84rem; color: #184b32; font-weight: 600; }
     </style>
-<link rel="stylesheet" href="/css/admin-theme.css"><script src="/js/admin-ui.js"></script><link rel="stylesheet" href="/css/theme.css"><script src="/js/vendor/sockjs-1.6.1.min.js"></script><script src="/js/vendor/stomp-2.3.3.min.js"></script></head>
+<link rel="stylesheet" href="/css/admin-theme.css"><link rel="stylesheet" href="/css/admin-dashboard.css"><script src="/js/admin-ui.js"></script><link rel="stylesheet" href="/css/theme.css"><script src="/js/vendor/sockjs-1.6.1.min.js"></script><script src="/js/vendor/stomp-2.3.3.min.js"></script></head>
 <body class="has-sidebar"><script src="/js/shell-boot.js" data-portal="admin"></script>
 
 <!-- ── SIDEBAR LATÉRALE ADMIN ── -->
@@ -184,11 +184,11 @@
                     </a>
                 </li>
                 <li class="sidebar-item">
-                    <a href="/admin-stats.html" class="sidebar-link" title="Statistiques">
+                    <a href="/admin-annonces.html" class="sidebar-link" title="Annonces">
                         <span class="sidebar-link-icon">
-                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11v2a1 1 0 0 0 1 1h2l5 4V6L6 10H4a1 1 0 0 0-1 1z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg>
                         </span>
-                        <span class="sidebar-link-label">Statistiques</span>
+                        <span class="sidebar-link-label">Annonces</span>
                     </a>
                 </li>
                 <li class="sidebar-item">
@@ -257,43 +257,54 @@
     <!-- Hero -->
     <div class="admin-hero">
         <h1 class="admin-hero-title">Tableau de bord Administrateur</h1>
-        <p class="admin-hero-subtitle">Supervisez l'activité, la modération des compétences et les utilisateurs de la plateforme.</p>
+        <p class="admin-hero-subtitle">Supervisez l'activité, les statistiques, la modération et les utilisateurs de la plateforme.</p>
     </div>
 
     <!-- Content -->
     <main class="admin-page">
-        <!-- KPIs -->
+        <!-- Indicateurs clés -->
         <div class="kpi-grid" id="kpi-grid">
             <div class="loading-center" style="grid-column:1/-1"><div class="spinner"></div></div>
+        </div>
+
+        <!-- Statistiques de la plateforme -->
+        <div class="dash-section-head" id="statistiques">
+            <h2 class="section-title">Statistiques de la plateforme</h2>
+            <p class="dash-updated" id="dash-updated" role="status"></p>
+        </div>
+        <div class="dash-charts">
+            <section class="dash-chart dash-chart-wide" aria-labelledby="chart-inscriptions-title">
+                <header class="dash-chart-head"><h3 id="chart-inscriptions-title">Inscriptions</h3><p>12 dernières semaines, tous rôles confondus</p></header>
+                <div class="dash-chart-body" id="chart-inscriptions"><div class="loading-center"><div class="spinner"></div></div></div>
+            </section>
+            <section class="dash-chart" aria-labelledby="chart-roles-title">
+                <header class="dash-chart-head"><h3 id="chart-roles-title">Répartition des comptes</h3><p>Comptes actifs ou suspendus, hors comptes supprimés</p></header>
+                <div class="dash-chart-body" id="chart-roles"><div class="loading-center"><div class="spinner"></div></div></div>
+            </section>
+            <section class="dash-chart" aria-labelledby="chart-statuts-title">
+                <header class="dash-chart-head"><h3 id="chart-statuts-title">Candidatures par statut</h3><p>Où en sont toutes les candidatures</p></header>
+                <div class="dash-chart-body" id="chart-statuts"><div class="loading-center"><div class="spinner"></div></div></div>
+            </section>
+            <section class="dash-chart" aria-labelledby="chart-domaines-title">
+                <header class="dash-chart-head"><h3 id="chart-domaines-title">Offres par domaine</h3><p>Offres actives et clôturées</p></header>
+                <div class="dash-chart-body" id="chart-domaines"><div class="loading-center"><div class="spinner"></div></div></div>
+            </section>
+            <section class="dash-chart" aria-labelledby="chart-competences-title">
+                <header class="dash-chart-head"><h3 id="chart-competences-title">Compétences : demande et profils</h3><p>Les plus demandées par les offres, comparées aux profils candidats</p></header>
+                <div class="dash-chart-body" id="chart-competences"><div class="loading-center"><div class="spinner"></div></div></div>
+            </section>
         </div>
 
         <!-- Accès rapides -->
         <h2 class="section-title">Accès rapides</h2>
         <div class="quick-grid">
-            <a href="/admin-moderation.html" class="quick-card">
-                <span class="quick-icon-pill"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></span>
-                Modération
-            </a>
-            <a href="/admin-competences.html" class="quick-card">
-                <span class="quick-icon-pill"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></span>
-                Référentiel
-            </a>
-            <a href="/admin-utilisateurs.html" class="quick-card">
-                <span class="quick-icon-pill"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg></span>
-                Utilisateurs
-            </a>
-            <a href="/admin-offres.html" class="quick-card">
-                <span class="quick-icon-pill"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg></span>
-                Offres
-            </a>
-            <a href="/admin-stats.html" class="quick-card">
-                <span class="quick-icon-pill"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg></span>
-                Statistiques
-            </a>
-            <a href="/admin-journal.html" class="quick-card">
-                <span class="quick-icon-pill"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></span>
-                Journal d'audit
-            </a>
+            <a href="/admin-moderation.html" class="quick-card"><span class="quick-icon-pill"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></span>Modération</a>
+            <a href="/admin-signalements.html" class="quick-card"><span class="quick-icon-pill"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 22V4a1 1 0 0 1 1-1h11l-1.5 4L16 11H5"/></svg></span>Signalements</a>
+            <a href="/admin-utilisateurs.html" class="quick-card"><span class="quick-icon-pill"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg></span>Utilisateurs</a>
+            <a href="/admin-offres.html" class="quick-card"><span class="quick-icon-pill"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg></span>Offres</a>
+            <a href="/admin-annonces.html" class="quick-card"><span class="quick-icon-pill"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11v2a1 1 0 0 0 1 1h2l5 4V6L6 10H4a1 1 0 0 0-1 1z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg></span>Envoyer une annonce</a>
+            <a href="/admin-competences.html" class="quick-card"><span class="quick-icon-pill"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></span>Référentiel</a>
+            <a href="/admin-journal.html" class="quick-card"><span class="quick-icon-pill"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></span>Journal d'audit</a>
         </div>
 
         <!-- Journal récent -->
@@ -302,6 +313,7 @@
             <div class="loading-center"><div class="spinner"></div></div>
         </div>
     </main>
+    <div class="dash-tooltip" id="dash-tooltip" role="tooltip" hidden></div>
 </div>
 
 <script src="/js/sidebar.js?v=2.0"></script>

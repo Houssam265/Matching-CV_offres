@@ -14,6 +14,7 @@ public record AdminStatsDto(
         Double scoreMoyen,
         Double tauxAcceptation,
         List<CompetenceMarcheDto> ecartMarche,
-        long competencesEnAttente
+        long competencesEnAttente,
+        Map<String, Long> candidaturesParStatut
 ) {
 }
