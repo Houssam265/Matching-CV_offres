@@ -29,6 +29,8 @@ class NotificationListenerTest {
     private NotificationService notificationService;
     @Mock
     private MatchingService matchingService;
+    @Mock
+    private com.gi3.matchingcv.repository.CandidatureRepository candidatures;
 
     @InjectMocks
     private NotificationListener listener;
@@ -191,6 +193,13 @@ class NotificationListenerTest {
                 10L, 1L, 100L, StatutCandidature.VUE, StatutCandidature.REFUSEE, "Dev Backend", 10L));
         verify(notificationService).notifier(
                 eq(1L), eq(TypeNotification.CANDIDATURE_REFUSEE), contains("non retenue"), anyString(),
+                eq("/mes-candidatures.html"), eq(100L), eq(10L), isNull(), isNull(), eq(10L));
+
+        // ENTRETIEN
+        listener.onCandidatureStatutChange(new CandidatureStatutChangeEvent(
+                10L, 1L, 100L, StatutCandidature.VUE, StatutCandidature.ENTRETIEN, "Dev Backend", 10L));
+        verify(notificationService).notifier(
+                eq(1L), eq(TypeNotification.ENTRETIEN_PLANIFIE), contains("Entretien"), contains("Dev Backend"),
                 eq("/mes-candidatures.html"), eq(100L), eq(10L), isNull(), isNull(), eq(10L));
     }
 

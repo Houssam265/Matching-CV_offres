@@ -50,7 +50,9 @@ public class AdminStatistiquesServiceImpl implements AdminStatistiquesService {
     @Override
     public AdminStatsDto obtenirStatistiques() {
         // 1. Utilisateurs par rôle
-        List<Utilisateur> utilisateurs = utilisateurRepository.findAll();
+        List<Utilisateur> utilisateurs = utilisateurRepository.findAll().stream()
+                .filter(u -> !DonneesPersonnellesService.supprime(u))
+                .toList();
         Map<String, Long> parRole = new LinkedHashMap<>();
         parRole.put("ETUDIANT", utilisateurs.stream().filter(u -> u.getRole() != null && u.getRole().name().equals("ETUDIANT")).count());
         parRole.put("RECRUTEUR", utilisateurs.stream().filter(u -> u.getRole() != null && u.getRole().name().equals("RECRUTEUR")).count());
@@ -92,6 +94,10 @@ public class AdminStatistiquesServiceImpl implements AdminStatistiquesService {
         long refusees = candidatures.stream().filter(c -> c.getStatut() == StatutCandidature.REFUSEE
                 || c.getStatut() == StatutCandidature.RETIREE).count();
         EntonnoirCandidaturesDto entonnoir = new EntonnoirCandidaturesDto(totalCand, envoyees, enCours, acceptees, refusees);
+        Map<String, Long> parStatut = new LinkedHashMap<>();
+        for (StatutCandidature st : StatutCandidature.values()) {
+            parStatut.put(st.name(), candidatures.stream().filter(c -> c.getStatut() == st).count());
+        }
 
         // 5. Score moyen et taux d'acceptation
         DoubleSummaryStatistics scoreStats = candidatures.stream()
@@ -147,7 +153,8 @@ public class AdminStatistiquesServiceImpl implements AdminStatistiquesService {
                 scoreMoyen,
                 tauxAcceptation,
                 ecartMarche,
-                enAttente
+                enAttente,
+                parStatut
         );
     }
 }

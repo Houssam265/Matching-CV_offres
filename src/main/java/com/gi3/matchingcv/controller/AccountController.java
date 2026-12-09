@@ -1,13 +1,10 @@
 package com.gi3.matchingcv.controller;
 
-import com.gi3.matchingcv.event.OffreClotureeEvent;
 import com.gi3.matchingcv.model.AccountDocument;
 import com.gi3.matchingcv.model.AccountPhoto;
 import com.gi3.matchingcv.model.AccountProfile;
 import com.gi3.matchingcv.model.Utilisateur;
 import com.gi3.matchingcv.model.enums.Role;
-import com.gi3.matchingcv.model.enums.StatutCandidature;
-import com.gi3.matchingcv.model.enums.StatutOffre;
 import com.gi3.matchingcv.repository.*;
 import com.gi3.matchingcv.security.Passwords;
 import com.gi3.matchingcv.security.Sessions;
@@ -18,7 +15,6 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
-import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.*;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
@@ -44,8 +40,6 @@ public class AccountController {
     private static final int CV_MAX = 5 * 1024 * 1024;
     private static final int PHOTO_MAX = 2 * 1024 * 1024;
     private static final String CONFIRMATION_SUPPRESSION = "SUPPRIMER";
-    private static final Set<StatutCandidature> EN_COURS =
-            EnumSet.of(StatutCandidature.ENVOYEE, StatutCandidature.VUE, StatutCandidature.ENTRETIEN);
     private static final String[] PALETTE_AVATAR = {"#22744b", "#1d5f8a", "#7a4fa3", "#b0582b", "#2b7a78", "#8a6d1d"};
 
     private final UtilisateurRepository users;
@@ -54,14 +48,10 @@ public class AccountController {
     private final AccountPhotoRepository photos;
     private final AccountRecoveryService recovery;
     private final CvService cvs;
-    private final CandidatureRepository applications;
-    private final OffreRepository offers;
-    private final ApplicationEventPublisher events;
     private final DonneesPersonnellesService donnees;
 
     public AccountController(UtilisateurRepository users, AccountProfileRepository profiles, AccountDocumentRepository documents,
                              AccountRecoveryService recovery, AccountPhotoRepository photos, CvService cvs,
-                             CandidatureRepository applications, OffreRepository offers, ApplicationEventPublisher events,
                              DonneesPersonnellesService donnees) {
         this.users = users;
         this.profiles = profiles;
@@ -69,9 +59,6 @@ public class AccountController {
         this.recovery = recovery;
         this.photos = photos;
         this.cvs = cvs;
-        this.applications = applications;
-        this.offers = offers;
-        this.events = events;
         this.donnees = donnees;
     }
 
@@ -231,41 +218,11 @@ public class AccountController {
         boolean motDePasseValide = !u.aUnMotDePasse() || Passwords.matches(r.motDePasse(), u.getMotDePasse());
         if (!CONFIRMATION_SUPPRESSION.equals(r.confirmation()) || !motDePasseValide)
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Confirmation ou mot de passe incorrect.");
-        fermerActivite(u);
-        donnees.effacer(u);
-        u.setActive(false);
-        u.setSecurityVersion(u.getSecurityVersion() + 1);
-        u.setNom("Compte supprimé");
-        u.setPrenom("");
-        u.setEmail("deleted-" + UUID.randomUUID() + "@invalid.local");
-        u.setMotDePasse(Passwords.hash(UUID.randomUUID().toString()));
-        users.save(u);
+        donnees.supprimerCompte(u);
         var session = request.getSession(false);
         if (session != null) session.invalidate();
         return Map.of("message", "Compte supprimé : vos coordonnées sont anonymisées et vos documents effacés. "
                 + "L'historique des candidatures reste visible des recruteurs, sans votre nom.");
-    }
-
-    /**
-     * Un compte supprimé ne laisse rien « en suspens » : les candidatures en cours d'un étudiant sont retirées,
-     * les offres actives d'un recruteur sont clôturées et leurs candidats prévenus.
-     */
-    private void fermerActivite(Utilisateur u) {
-        var now = LocalDateTime.now();
-        if (u.getRole() == Role.ETUDIANT) {
-            for (var c : applications.findByEtudiantIdAndStatutIn(u.getId(), EN_COURS)) {
-                c.setStatut(StatutCandidature.RETIREE);
-                if (c.getDateTraitement() == null) c.setDateTraitement(now);
-            }
-        } else if (u.getRole() == Role.RECRUTEUR) {
-            for (var o : offers.findByRecruteurIdOrderByDatePublicationDesc(u.getId())) {
-                if (o.getStatut() != StatutOffre.ACTIVE) continue;
-                o.setStatut(StatutOffre.CLOTUREE);
-                var ids = applications.findByOffreIdAndStatutIn(o.getId(), EN_COURS).stream()
-                        .map(c -> c.getEtudiant().getId()).distinct().toList();
-                if (!ids.isEmpty()) events.publishEvent(new OffreClotureeEvent(o.getId(), o.getTitre(), ids));
-            }
-        }
     }
 
     // ------------------------------------------------------------------ CV déposé (candidats)

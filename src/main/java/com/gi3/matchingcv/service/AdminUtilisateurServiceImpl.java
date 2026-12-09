@@ -60,6 +60,7 @@ public class AdminUtilisateurServiceImpl implements AdminUtilisateurService {
         List<Utilisateur> tous = utilisateurRepository.findAll();
 
         return tous.stream()
+                .filter(u -> !DonneesPersonnellesService.supprime(u)) // comptes supprimés : anonymisés, plus gérables
                 .filter(u -> role == null || u.getRole() == role)
                 .filter(u -> actif == null || u.isActif() == actif)
                 .filter(u -> {

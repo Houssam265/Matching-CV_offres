@@ -23,16 +23,19 @@ public class NotificationListener {
 
     private final NotificationService notificationService;
     private final MatchingService matchingService;
+    private final com.gi3.matchingcv.repository.CandidatureRepository candidatures;
 
     @Value("${app.notifications.seuil-offre:70}")
     private double seuilOffre;
 
     public NotificationListener(
             NotificationService notificationService,
-            MatchingService matchingService
+            MatchingService matchingService,
+            com.gi3.matchingcv.repository.CandidatureRepository candidatures
     ) {
         this.notificationService = notificationService;
         this.matchingService = matchingService;
+        this.candidatures = candidatures;
     }
 
     /**
@@ -129,9 +132,6 @@ public class NotificationListener {
         );
     }
 
-    /**
-     * Notifie l'étudiant lorsque le statut de sa candidature change.
-     */
     /** Prévient les candidats encore en cours quand une offre est clôturée. */
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
     public void onOffreCloturee(com.gi3.matchingcv.event.OffreClotureeEvent event) {
@@ -143,9 +143,22 @@ public class NotificationListener {
         }
     }
 
+    /**
+     * Notifie le candidat quand le statut de sa candidature change. Les étapes importantes
+     * (entretien, acceptation, refus) sont aussi envoyées par email, avec le nom de l'entreprise
+     * et le message éventuel du recruteur.
+     */
     @EventListener
     public void onCandidatureStatutChange(CandidatureStatutChangeEvent event) {
         StatutCandidature nouveauStatut = event.nouveauStatut();
+        var candidature = event.candidatureId() == null || candidatures == null ? null : candidatures.findById(event.candidatureId()).orElse(null);
+        String entreprise = candidature != null && candidature.getOffre().getRecruteur() != null
+                && candidature.getOffre().getRecruteur().getNomEntreprise() != null
+                && !candidature.getOffre().getRecruteur().getNomEntreprise().isBlank()
+                ? candidature.getOffre().getRecruteur().getNomEntreprise().strip() : null;
+        String poste = "« " + event.offreTitre() + " »" + (entreprise == null ? "" : " chez " + entreprise);
+        String motRecruteur = candidature != null && candidature.getMessageRecruteur() != null && !candidature.getMessageRecruteur().isBlank()
+                ? "\n\nMessage du recruteur :\n" + candidature.getMessageRecruteur().strip() : "";
         TypeNotification type;
         String titre;
         String message;
@@ -153,18 +166,22 @@ public class NotificationListener {
         if (nouveauStatut == StatutCandidature.VUE) {
             type = TypeNotification.CANDIDATURE_VUE;
             titre = "Candidature consultée";
-            message = String.format("Votre candidature pour le poste « %s » a été consultée par le recruteur.",
-                    event.offreTitre());
+            message = "Votre candidature pour le poste " + poste + " a été consultée par le recruteur.";
+        } else if (nouveauStatut == StatutCandidature.ENTRETIEN) {
+            type = TypeNotification.ENTRETIEN_PLANIFIE;
+            titre = "Entretien proposé : " + event.offreTitre();
+            message = "Bonne nouvelle : le recruteur souhaite vous rencontrer pour le poste " + poste
+                    + ". Il vous contactera via la messagerie de MatchingCV pour fixer la date." + motRecruteur;
         } else if (nouveauStatut == StatutCandidature.ACCEPTEE) {
             type = TypeNotification.CANDIDATURE_ACCEPTEE;
-            titre = "Candidature acceptée !";
-            message = String.format("Félicitations ! Votre candidature pour le poste « %s » a été acceptée.",
-                    event.offreTitre());
+            titre = "Candidature acceptée : " + event.offreTitre();
+            message = "Félicitations ! Votre candidature pour le poste " + poste + " a été acceptée."
+                    + " Le recruteur reviendra vers vous pour la suite." + motRecruteur;
         } else if (nouveauStatut == StatutCandidature.REFUSEE) {
             type = TypeNotification.CANDIDATURE_REFUSEE;
-            titre = "Candidature non retenue";
-            message = String.format("Votre candidature pour le poste « %s » n'a pas été retenue.",
-                    event.offreTitre());
+            titre = "Candidature non retenue : " + event.offreTitre();
+            message = "Votre candidature pour le poste " + poste + " n'a pas été retenue." + motRecruteur
+                    + "\n\nD'autres offres correspondent peut-être à votre profil : consultez vos offres recommandées.";
         } else {
             return;
         }

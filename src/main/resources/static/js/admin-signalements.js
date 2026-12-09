@@ -1,6 +1,6 @@
 'use strict';
 
-/* Signalements de conversations : liste, lecture de l'échange, marquage comme traité. */
+/* Signalements de conversations : liste, lecture de l'échange, suspension du compte signalé, marquage comme traité. */
 document.addEventListener('DOMContentLoaded', () => {
     const listEl = document.getElementById('rp-list');
     const statusEl = document.getElementById('rp-status');
@@ -54,7 +54,9 @@ document.addEventListener('DOMContentLoaded', () => {
             ${s.details ? `<p class="rp-details">« ${esc(s.details)} »</p>` : ''}
             <div class="rp-actions">
                 <button type="button" class="rp-btn" data-read="${s.id}" aria-expanded="false">Lire la conversation</button>
-                ${s.signale?.id ? `<a class="rp-btn" href="/admin-utilisateurs.html?q=${encodeURIComponent(s.signale.nom)}">Gérer le compte signalé</a>` : ''}
+                ${s.signale?.id && s.signale.actif && s.signale.role !== 'ADMIN'
+                    ? `<button type="button" class="rp-btn rp-btn-danger" data-suspend="${s.signale.id}" data-nom="${esc(s.signale.nom)}">Suspendre le compte signalé</button>` : ''}
+                ${s.signale?.id ? `<a class="rp-btn" href="/admin-utilisateurs.html?q=${encodeURIComponent(s.signale.nom)}">Gérer le compte</a>` : ''}
                 ${s.traite ? `<span class="rp-done">Traité le ${quand(s.dateTraitement)}</span>` : `<button type="button" class="rp-btn rp-btn-primary" data-done="${s.id}">Marquer comme traité</button>`}
             </div>
             <div class="rp-thread" data-thread="${s.id}" hidden></div>
@@ -80,6 +82,19 @@ document.addEventListener('DOMContentLoaded', () => {
                         <p>${esc(m.contenu)}</p></li>`).join('')}</ol>` : '<p class="rp-muted">Aucun message dans cette conversation.</p>';
                 } catch (err) { box.innerHTML = `<p class="rp-muted">${esc(err.message)}</p>`; }
             }
+            return;
+        }
+        const suspend = e.target.closest('[data-suspend]');
+        if (suspend) {
+            if (!confirm(`Suspendre le compte de ${suspend.dataset.nom} ? Il ne pourra plus se connecter tant que vous ne l'aurez pas réactivé.`)) return;
+            suspend.disabled = true;
+            try {
+                await api(`/api/admin/utilisateurs/${suspend.dataset.suspend}/statut`, {
+                    method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ actif: false })
+                });
+                statusEl.textContent = '';
+                await charger();
+            } catch (err) { suspend.disabled = false; statusEl.textContent = err.message; }
             return;
         }
         const done = e.target.closest('[data-done]');

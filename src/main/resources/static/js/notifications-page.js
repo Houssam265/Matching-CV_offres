@@ -27,19 +27,21 @@ document.addEventListener('DOMContentLoaded', () => {
         candidatures: { label: 'Candidatures', types: ['NOUVELLE_CANDIDATURE', 'CANDIDATURE_VUE', 'CANDIDATURE_ACCEPTEE', 'CANDIDATURE_REFUSEE', 'CANDIDATURE_RETIREE', 'ENTRETIEN_PLANIFIE', 'ENTRETIEN_MODIFIE'] },
         messages: { label: 'Messages', types: ['NOUVEAU_MESSAGE'] },
         offres: { label: 'Offres', types: ['OFFRE_CORRESPONDANTE', 'OFFRE_CLOTUREE'] },
-        competences: { label: 'Compétences', types: ['COMPETENCE_VALIDEE', 'COMPETENCE_REJETEE', 'COMPETENCE_A_MODERER', 'NOUVELLE_COMPETENCE'] }
+        competences: { label: 'Compétences', types: ['COMPETENCE_VALIDEE', 'COMPETENCE_REJETEE', 'COMPETENCE_A_MODERER', 'NOUVELLE_COMPETENCE'] },
+        annonces: { label: 'Annonces', types: ['ANNONCE'] }
     };
     const catOf = type => Object.keys(CATS).find(k => CATS[k].types.includes(type)) || 'autres';
     const TONE = {
         CANDIDATURE_ACCEPTEE: 'ok', COMPETENCE_VALIDEE: 'ok',
         CANDIDATURE_REFUSEE: 'bad', COMPETENCE_REJETEE: 'bad', OFFRE_CLOTUREE: 'muted', CANDIDATURE_RETIREE: 'muted',
-        NOUVEAU_MESSAGE: 'info', NOUVELLE_CANDIDATURE: 'info', CANDIDATURE_VUE: 'info', OFFRE_CORRESPONDANTE: 'accent'
+        NOUVEAU_MESSAGE: 'info', NOUVELLE_CANDIDATURE: 'info', CANDIDATURE_VUE: 'info', OFFRE_CORRESPONDANTE: 'accent', ANNONCE: 'accent'
     };
     const ICONS = {
         candidatures: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/>',
         messages: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
         offres: '<rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/>',
         competences: '<path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>',
+        annonces: '<path d="M3 11v2a1 1 0 0 0 1 1h2l5 4V6L6 10H4a1 1 0 0 0-1 1z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/>',
         autres: '<path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>'
     };
     const icon = cat => `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[cat] || ICONS.autres}</svg>`;

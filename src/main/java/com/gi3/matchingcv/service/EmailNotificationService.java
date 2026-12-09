@@ -46,7 +46,7 @@ public class EmailNotificationService {
         if (type == null) return null;
         return switch (type) {
             case NOUVELLE_CANDIDATURE, CANDIDATURE_RETIREE -> Categorie.CANDIDATURES;
-            case CANDIDATURE_ACCEPTEE, CANDIDATURE_REFUSEE, OFFRE_CLOTUREE -> Categorie.DECISIONS;
+            case CANDIDATURE_ACCEPTEE, CANDIDATURE_REFUSEE, ENTRETIEN_PLANIFIE, OFFRE_CLOTUREE -> Categorie.DECISIONS;
             case NOUVEAU_MESSAGE -> Categorie.MESSAGES;
             default -> null;
         };
@@ -94,5 +94,37 @@ public class EmailNotificationService {
         } catch (Exception e) {
             log.warn("Email de notification non envoyé à l'utilisateur {} : {}", destinataireId, e.getMessage());
         }
+    }
+
+    /**
+     * Annonce de l'administration, envoyée à chaque destinataire actif. Elle ne dépend pas des
+     * préférences de notification : c'est une information de la plateforme, envoyée volontairement.
+     */
+    @Async
+    public void envoyerAnnonce(java.util.List<Long> destinataires, String titre, String message, String lien) {
+        JavaMailSender sender = mail.getIfAvailable();
+        if (sender == null || expediteur == null || expediteur.isBlank()) return;
+        int envoyes = 0;
+        for (Long id : destinataires) {
+            try {
+                var u = utilisateurs.findById(id).orElse(null);
+                if (u == null || !u.isActive() || u.getEmail() == null || u.getEmail().endsWith("@invalid.local")) continue;
+                SimpleMailMessage m = new SimpleMailMessage();
+                m.setTo(u.getEmail());
+                m.setFrom(expediteur);
+                m.setSubject(("MatchingCV — " + titre).replaceAll("[\r\n\t]+", " ").strip());
+                StringBuilder corps = new StringBuilder("Bonjour")
+                        .append(u.getPrenom() == null || u.getPrenom().isBlank() ? "" : " " + u.getPrenom()).append(",\n\n")
+                        .append(message).append("\n");
+                if (lien != null && lien.startsWith("/")) corps.append("\nEn savoir plus : ").append(origine).append(lien).append("\n");
+                corps.append("\nL'équipe MatchingCV\n");
+                m.setText(corps.toString());
+                sender.send(m);
+                envoyes++;
+            } catch (Exception e) {
+                log.warn("Annonce non envoyée à l'utilisateur {} : {}", id, e.getMessage());
+            }
+        }
+        log.info("Annonce « {} » envoyée par email à {} destinataire(s).", titre, envoyes);
     }
 }

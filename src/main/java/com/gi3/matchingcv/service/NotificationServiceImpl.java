@@ -95,8 +95,9 @@ public class NotificationServiceImpl implements NotificationService {
         Notification notification = new Notification();
         notification.setDestinataire(destinataire);
         notification.setType(type);
-        notification.setTitre(titre);
-        notification.setMessage(message);
+        // Copie enregistrée limitée à la taille des colonnes ; l'email garde le texte complet.
+        notification.setTitre(couper(titre, 255));
+        notification.setMessage(couper(message, 1000));
         notification.setLien(lien);
         notification.setOffre(offre);
         notification.setCandidature(candidature);
@@ -220,5 +221,10 @@ public class NotificationServiceImpl implements NotificationService {
             throw new EntityNotFoundException("Utilisateur introuvable : " + utilisateurId);
         }
         notificationRepository.toutMarquerLu(utilisateurId);
+    }
+
+    private static String couper(String texte, int max) {
+        if (texte == null || texte.length() <= max) return texte;
+        return texte.substring(0, max - 1).stripTrailing() + "…";
     }
 }

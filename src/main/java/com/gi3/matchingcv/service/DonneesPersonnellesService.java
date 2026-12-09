@@ -1,6 +1,12 @@
 package com.gi3.matchingcv.service;
 
+import com.gi3.matchingcv.event.OffreClotureeEvent;
 import com.gi3.matchingcv.model.*;
+import com.gi3.matchingcv.model.enums.Role;
+import com.gi3.matchingcv.model.enums.StatutCandidature;
+import com.gi3.matchingcv.model.enums.StatutOffre;
+import com.gi3.matchingcv.security.Passwords;
+import org.springframework.context.ApplicationEventPublisher;
 import com.gi3.matchingcv.repository.*;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -36,6 +42,10 @@ public class DonneesPersonnellesService {
     private final MessageRepository messages;
     private final NotificationRepository notifications;
     private final ConversationPreferenceRepository preferences;
+    private final ApplicationEventPublisher evenementsApplication;
+
+    private static final Set<StatutCandidature> EN_COURS =
+            EnumSet.of(StatutCandidature.ENVOYEE, StatutCandidature.VUE, StatutCandidature.ENTRETIEN);
 
     public DonneesPersonnellesService(UtilisateurRepository utilisateurs, AccountProfileRepository profils,
                                       AccountDocumentRepository documents, AccountPhotoRepository photos,
@@ -44,7 +54,8 @@ public class DonneesPersonnellesService {
                                       CandidatureRepository candidatures, CandidatureEvenementRepository evenements,
                                       CandidatureCvRepository cvsEnvoyes, SavedOfferRepository offresEnregistrees,
                                       OffreRepository offres, MessageRepository messages,
-                                      NotificationRepository notifications, ConversationPreferenceRepository preferences) {
+                                      NotificationRepository notifications, ConversationPreferenceRepository preferences,
+                                      ApplicationEventPublisher evenementsApplication) {
         this.utilisateurs = utilisateurs;
         this.profils = profils;
         this.documents = documents;
@@ -61,6 +72,7 @@ public class DonneesPersonnellesService {
         this.messages = messages;
         this.notifications = notifications;
         this.preferences = preferences;
+        this.evenementsApplication = evenementsApplication;
     }
 
     // ------------------------------------------------------------------ Export
@@ -185,6 +197,47 @@ public class DonneesPersonnellesService {
         }
         offresEnregistrees.deleteAll(offresEnregistrees.findByUserIdOrderBySavedAtDesc(id));
         preferences.deleteAll(preferences.findByUserId(id));
+    }
+
+    /**
+     * Suppression d'un compte, à la demande de l'utilisateur ou de l'administration :
+     * l'activité en cours est fermée (candidatures retirées, offres clôturées et candidats prévenus),
+     * les données personnelles sont effacées et les coordonnées anonymisées. Les sessions ouvertes
+     * deviennent invalides. L'historique des candidatures reste visible des recruteurs, sans nom.
+     */
+    public void supprimerCompte(Utilisateur u) {
+        fermerActivite(u);
+        effacer(u);
+        u.setActive(false);
+        u.setSecurityVersion(u.getSecurityVersion() + 1);
+        u.setNom("Compte supprimé");
+        u.setPrenom("");
+        u.setEmail("deleted-" + UUID.randomUUID() + "@invalid.local");
+        u.setMotDePasse(Passwords.hash(UUID.randomUUID().toString()));
+        utilisateurs.save(u);
+    }
+
+    /** Vrai pour un compte déjà supprimé (adresse anonymisée). */
+    public static boolean supprime(Utilisateur u) {
+        return u.getEmail() != null && u.getEmail().endsWith("@invalid.local");
+    }
+
+    private void fermerActivite(Utilisateur u) {
+        var now = LocalDateTime.now();
+        if (u.getRole() == Role.ETUDIANT) {
+            for (var c : candidatures.findByEtudiantIdAndStatutIn(u.getId(), EN_COURS)) {
+                c.setStatut(StatutCandidature.RETIREE);
+                if (c.getDateTraitement() == null) c.setDateTraitement(now);
+            }
+        } else if (u.getRole() == Role.RECRUTEUR) {
+            for (var o : offres.findByRecruteurIdOrderByDatePublicationDesc(u.getId())) {
+                if (o.getStatut() != StatutOffre.ACTIVE) continue;
+                o.setStatut(StatutOffre.CLOTUREE);
+                var ids = candidatures.findByOffreIdAndStatutIn(o.getId(), EN_COURS).stream()
+                        .map(c -> c.getEtudiant().getId()).distinct().toList();
+                if (!ids.isEmpty()) evenementsApplication.publishEvent(new OffreClotureeEvent(o.getId(), o.getTitre(), ids));
+            }
+        }
     }
 
     // ------------------------------------------------------------------
